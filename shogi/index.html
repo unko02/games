@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>将棋</title>
+<meta name="claude:search" content="スマホのブラウザで遊べる本将棋の盤。駒をタップして動かし、CPU（3段階の強さ）や二人で対局できる。成り、持ち駒、二歩や打ち歩詰めの禁止、詰みと千日手の判定、待った、棋譜表示つき。木目の盤に朱色の差し色。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4ede0,#16110d);
+  --ink:light-dark(#241a12,#efe4d2);
+  --sub:light-dark(#6d5a48,#b4a38e);
+  --lac:light-dark(#a32a1f,#c8402f);
+  --wood:#e6bd72;--wood2:#d9a85a;--line:#5a3d1c;
+  --tile:#f6e4b8;--tile2:#e9cf93;
+  --panel:light-dark(#fffaf1,#221a14);
+  --edge:light-dark(#dccbb0,#3a2d22);
+  --hl:rgba(163,42,31,.28);--last:rgba(255,236,150,.55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+header{background:var(--lac);color:#fff6ea;padding:10px 16px;display:flex;align-items:center;gap:12px}
+header h1{margin:0;font:800 26px/1.05 "Shippori Mincho B1",serif;letter-spacing:.08em}
+header p{margin:0;font-size:13px;opacity:.85}
+main{max-width:1100px;margin:0 auto;padding:10px 8px 28px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start;padding-top:18px}}
+#play{display:grid;gap:6px;justify-items:center}
+.hand{width:100%;max-width:min(560px,74vh);display:flex;align-items:center;gap:6px;min-height:54px;padding:4px 6px;background:var(--panel);border:1px solid var(--edge);border-radius:8px}
+.hand .who{font-size:13px;color:var(--sub);flex:none;width:3.2em;line-height:1.2}
+.hand .who b{display:block;font-size:15px;color:var(--ink)}
+.hand.turn{outline:2px solid var(--lac);outline-offset:-1px}
+.hp{display:flex;flex-wrap:wrap;gap:4px}
+.hp button{position:relative;width:44px;height:46px;border:0;background:none;padding:0;cursor:pointer;border-radius:6px}
+.hp button.sel{background:var(--hl)}
+.hp i{position:absolute;right:0;bottom:0;font:700 12px/1 system-ui;background:var(--lac);color:#fff;border-radius:9px;padding:2px 5px;font-style:normal}
+#wrap{width:100%;max-width:min(560px,74vh);display:grid;grid-template-columns:minmax(0,1fr) 16px;grid-template-rows:16px auto;gap:2px}
+.fl{grid-column:1;display:grid;grid-template-columns:repeat(9,1fr);font-size:11px;color:var(--sub);text-align:center;line-height:16px}
+.rk{grid-column:2;grid-row:2;display:grid;grid-template-rows:repeat(9,1fr);font-size:11px;color:var(--sub);align-items:center;text-align:center}
+#board{grid-column:1;grid-row:2;aspect-ratio:9/9.6;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);
+  background:linear-gradient(115deg,var(--wood),var(--wood2) 60%,var(--wood));border:3px solid var(--line);border-radius:3px;box-shadow:0 6px 18px rgba(60,30,10,.28)}
+.c{position:relative;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:none;padding:0;display:grid;place-items:center;cursor:pointer}
+.c:nth-child(9n){border-right:0}.c:nth-child(n+73){border-bottom:0}
+.c.last{background:var(--last)}
+.c.sel{background:var(--hl)}
+.c.tg::after{content:"";position:absolute;width:26%;height:26%;border-radius:50%;background:var(--lac);opacity:.7}
+.c.tg.cap::after{width:auto;height:auto;inset:6%;border-radius:4px;background:none;border:3px solid var(--lac);opacity:.75}
+.c.chk{background:rgba(200,40,30,.35)}
+.star::before{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--line);right:-3.5px;bottom:-3.5px;z-index:1}
+.pc{width:84%;height:90%;display:grid;place-items:center;background:linear-gradient(170deg,var(--tile),var(--tile2));
+  clip-path:polygon(50% 0,86% 15%,100% 100%,0 100%,14% 15%);filter:drop-shadow(0 1px 0 rgba(0,0,0,.25));
+  font:800 clamp(15px,5.2vw,30px)/1 "Shippori Mincho B1",serif;color:#1d140c;padding-top:12%;pointer-events:none}
+.pc.up{transform:rotate(180deg)}
+.pc.pr{color:#b3241a}
+.pc.k{font-size:clamp(14px,4.8vw,28px)}
+.hp .pc{width:36px;height:42px;margin:2px auto 0;font-size:22px}
+#bar{width:100%;max-width:min(560px,74vh);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#msg{font-weight:700;font-size:17px}
+#msg.end{color:var(--lac)}
+#sub{font-size:13px;color:var(--sub)}
+.ctl{display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--edge);background:var(--panel);cursor:pointer;font-weight:700}
+.btn.main{background:var(--lac);color:#fff;border-color:var(--lac)}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--lac);outline-offset:2px}
+aside{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:14px}
+.card h2{margin:0 0 10px;font:800 18px/1.2 "Shippori Mincho B1",serif}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.seg button{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--edge);background:var(--bg);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.lbl{font-size:13px;color:var(--sub);margin:4px 0}
+#kif{max-height:240px;overflow:auto;margin:0;padding:0;list-style:none;font-size:15px;columns:2;column-gap:16px}
+#kif li{break-inside:avoid;padding:2px 0;border-bottom:1px dashed var(--edge)}
+#kif li span{display:inline-block;width:2.4em;color:var(--sub);font-size:12px}
+#kif:empty::before{content:"まだ指していません";color:var(--sub);font-size:14px}
+.note{font-size:13px;color:var(--sub);margin:8px 0 0}
+dialog{border:0;border-radius:12px;padding:18px;background:var(--panel);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.4);max-width:90vw}
+dialog::backdrop{background:rgba(20,10,5,.45)}
+dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-align:center}
+.pick{display:flex;gap:12px;justify-content:center}
+.pick button{width:96px;height:112px;border:1px solid var(--edge);border-radius:10px;background:var(--wood);cursor:pointer;display:grid;place-items:center;gap:0;padding:8px 0}
+.pick .pc{width:56px;height:64px;font-size:34px}
+.pick small{font-weight:700;color:#2b1d10}
+#over p{text-align:center;margin:0 0 14px}
+@media(prefers-reduced-motion:no-preference){.c{transition:background .12s}}
+</style>
+</head>
+<body>
+<header><h1>将棋</h1><p>駒をタップして、行き先をタップ</p></header>
+<main>
+  <section id="play">
+    <div class="hand" id="handTop"></div>
+    <div id="wrap">
+      <div class="fl" id="files"></div>
+      <div id="board" role="grid" aria-label="将棋盤"></div>
+      <div class="rk" id="ranks"></div>
+    </div>
+    <div class="hand" id="handBot"></div>
+    <div id="bar">
+      <div><div id="msg">対局中</div><div id="sub"></div></div>
+      <div class="ctl">
+        <button class="btn" id="undo">待った</button>
+        <button class="btn" id="resign">投了</button>
+        <button class="btn" id="flip">盤を反転</button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>新しい対局</h2>
+      <div class="lbl">対局相手</div>
+      <div class="seg" id="modeSeg">
+        <button data-v="cpu0">CPUと（あなたが先手）</button>
+        <button data-v="cpu1">CPUと（あなたが後手）</button>
+        <button data-v="pvp">二人で</button>
+      </div>
+      <div class="lbl">CPUの強さ</div>
+      <div class="seg" id="lvSeg">
+        <button data-v="easy">やさしい</button>
+        <button data-v="normal">ふつう</button>
+        <button data-v="hard">つよい</button>
+      </div>
+      <button class="btn main" id="newGame">この設定で始める</button>
+      <p class="note">待ったは、CPU戦では自分の手まで戻します。対局は自動で保存され、ページを開き直すと続きから指せます。</p>
+    </div>
+    <div class="card">
+      <h2>棋譜</h2>
+      <ol id="kif"></ol>
+    </div>
+  </aside>
+</main>
+<dialog id="promo"><h3>成りますか？</h3><div class="pick"><button id="pYes"></button><button id="pNo"></button></div></dialog>
+<dialog id="over"><h3 id="overT"></h3><p id="overP"></p><div class="pick"><button class="btn main" id="overOk" style="width:auto;height:44px;background:var(--lac);color:#fff">閉じる</button></div></dialog>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
