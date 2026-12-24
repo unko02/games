@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>星屑の航路</title>
+<meta name="claude:search" content="縦画面のスマホで遊ぶ迷路づくり型のタワーディフェンス。5つの宙域を順に進み、光の生命体と残骸ブロックを置いて敵の航路を自分で作り、採掘船団の母艦を守る。宙域をクリアするたびに物語が進み、仲間が増える。航路マップ、研究、高難度、図鑑、BGMつき。深い藍色の宇宙に光るキャラクター。Maze tower defense, mazing TD.">
+<meta name="theme-color" content="#0b0a26">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0a26;--panel:#18164090;--panel2:#1d1a4a;--line:#34307a;--ink:#f1f0ff;--mute:#aeacdc;--mint:#7fe8c8;--pink:#ff7fa6;--gold:#ffd47e;--sun:#ffb46b}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 "Zen Maru Gothic",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#app{position:fixed;inset:0;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(120% 70% at 50% 0%,#221b5c 0%,#0b0a26 60%);overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+button:disabled{cursor:default}
+/* battle */
+#hud{display:flex;align-items:center;gap:6px;padding:6px 8px;min-height:52px}
+.chip{display:flex;align-items:baseline;gap:4px;padding:5px 9px;border-radius:12px;background:var(--panel);font-weight:700;white-space:nowrap}
+.chip small{color:var(--mute);font-weight:500;font-size:12px}
+#hpChip b{color:var(--mint)}#hpChip.low b{color:var(--pink)}
+#moneyChip b{color:var(--gold)}
+#hud .sp{flex:1}
+.ib{min-width:44px;height:44px;border-radius:12px;background:var(--panel);font-weight:700;font-size:14px;padding:0 8px}
+.ib[aria-pressed=true]{background:#2e2a74;color:var(--mint)}
+#stage{flex:1;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#toast{position:absolute;left:50%;bottom:8px;transform:translate(-50%,8px);max-width:92%;padding:8px 14px;border-radius:14px;background:#0d0b2ee8;border:1px solid var(--line);font-size:14px;text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:2}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#banner{position:absolute;left:0;right:0;top:38%;text-align:center;font-weight:900;font-size:28px;letter-spacing:.06em;pointer-events:none;opacity:0;transition:opacity .3s;text-shadow:0 2px 16px #000}
+#banner.on{opacity:1}
+#banner small{display:block;font-size:14px;font-weight:700;color:var(--mute)}
+#dock{padding:6px 8px 8px;display:grid;gap:6px}
+#palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pb{display:flex;flex-direction:column;align-items:center;justify-content:center;height:66px;border-radius:14px;background:var(--panel);border:2px solid transparent;font-size:12px;line-height:1.2}
+.pb canvas{width:34px;height:34px}
+.pb .n{color:var(--mute)}
+.pb b{color:var(--gold);font-size:13px}
+.pb.on{border-color:var(--mint);background:#1f2a5a}
+.pb.poor b{color:#8f7d64}
+.pb.lock{opacity:.35}
+#info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:center;padding:8px;border-radius:14px;background:var(--panel2);border:1px solid var(--line)}
+#infoIcon{width:44px;height:44px;grid-row:span 1}
+#infoTxt b{display:block;font-size:15px}
+#infoTxt span{font-size:12px;color:var(--mute)}
+#infoBtns{grid-column:1/-1;display:flex;gap:6px}
+.sb{flex:1;min-height:48px;padding:4px 8px;border-radius:12px;background:#2c286c;font-weight:700;font-size:13px;line-height:1.2}
+.sb.up{background:#22625a}
+.sb.x{flex:0 0 48px}
+.sb:disabled{opacity:.45}
+.sb small{display:block;font-weight:500;color:var(--gold);font-size:11px}
+#waveBtn{height:54px;border-radius:16px;background:linear-gradient(90deg,#ff7fa6,#ff9b7f);color:#2a0b1e;font-weight:900;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+#waveBtn small{font-weight:700;font-size:12px;opacity:.8}
+#waveBtn.calm{background:#2a2766;color:var(--ink)}
+#waveBtn:disabled{opacity:.55}
+/* overlays */
+.ov{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;background:#08071ee6;overflow-y:auto}
+.ov.full{justify-content:flex-start;padding:0;background:radial-gradient(120% 60% at 50% 0%,#241c62 0%,#0b0a26 65%)}
+.card{width:100%;max-width:420px;padding:20px 18px;border-radius:22px;background:#151339f2;border:1px solid var(--line);text-align:center;margin:auto 0}
+.card h2{margin:4px 0 8px;font-size:30px;line-height:1.1;font-weight:900}
+.lead{margin:0 0 10px;color:var(--mute);font-size:14px}
+.big{display:block;width:100%;min-height:52px;margin:8px 0 0;border-radius:14px;background:#2c286c;font-weight:700;font-size:16px;padding:8px 12px}
+.big.pri{background:linear-gradient(90deg,#7fe8c8,#8fd0ff);color:#0b1a2a}
+.big.hot{background:linear-gradient(90deg,#ff7fa6,#ffb46b);color:#2a0b1e}
+.big small{display:block;font-weight:500;font-size:12px;opacity:.85}
+.big:disabled{opacity:.4}
+.ghost{background:transparent;border:1px solid var(--line)}
+.note{margin:12px 0 0;color:var(--mute);font-size:12px}
+.stars{font-size:40px;letter-spacing:6px;color:var(--gold);margin:4px 0}
+.stars i{font-style:normal;color:#3a3670}
+/* title */
+#title{justify-content:center;text-align:center;background:transparent}
+#title h1{margin:0;font-size:52px;line-height:1.05;font-weight:900;letter-spacing:.06em;background:linear-gradient(180deg,#fff 15%,#9feedd 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+#title .lead{max-width:22em;margin:8px auto 0}
+#titleArt{width:100%;max-width:420px;height:200px;display:block;margin:6px 0}
+#title .btns{width:100%;max-width:340px}
+/* top bar for menus */
+.bar{position:sticky;top:0;z-index:2;width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#0b0a26e6;border-bottom:1px solid #2a266a}
+.bar h2{flex:1;margin:0;font-size:20px;font-weight:900}
+.bar .chip{background:#221f55}
+.pill{height:44px;padding:0 14px;border-radius:12px;background:#221f55;font-weight:700;font-size:14px}
+/* map */
+#routeWrap{width:100%;padding:14px 16px 24px;position:relative}
+#home{display:flex;align-items:center;gap:10px;margin:0 0 6px 4px;color:var(--mute);font-size:13px}
+#home b{color:var(--ink);font-size:15px}
+.node{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;padding:8px 0}
+.node:before{content:"";position:absolute;left:27px;top:-10px;bottom:-10px;width:2px;background:repeating-linear-gradient(#ff7fa6 0 6px,transparent 6px 12px);opacity:.5}
+.node:first-of-type:before{top:50%}
+.node .dot{position:relative;z-index:1;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:#221f55;border:2px solid #3d3884}
+.node.clear .dot{background:#1d4a4a;border-color:var(--mint);color:var(--mint)}
+.node.next .dot{background:linear-gradient(135deg,#ff7fa6,#ffb46b);border-color:#ffd0b0;color:#2a0b1e}
+.node.lock{opacity:.4}
+.node .nm{font-weight:900;font-size:17px;line-height:1.2}
+.node .meta{font-size:12px;color:var(--mute)}
+.node .st{color:var(--gold);letter-spacing:1px}
+.node .st i{font-style:normal;color:#ff9bbd}
+.node.sel .nm{color:var(--mint)}
+#sheet{position:sticky;bottom:0;width:100%;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#151339f5;border-top:1px solid var(--line);margin-top:auto}
+#sheet h3{margin:0;font-size:19px;font-weight:900}
+#sheet p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+#sheet .row{display:flex;gap:8px}
+#sheet .row .big{flex:1}
+.mini{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.mini span{font-size:12px;padding:3px 8px;border-radius:999px;background:#221f55;color:var(--mute)}
+/* research */
+#resList{width:100%;padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rc{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:16px;background:#18164a;border:1px solid #2f2b72;text-align:left}
+.rc b{font-size:15px}
+.rc span{font-size:12px;color:var(--mute);flex:1}
+.rc button{min-height:40px;border-radius:10px;background:#2c286c;font-weight:700;font-size:13px}
+.rc.own{border-color:var(--mint);background:#173a40}
+.rc.own button{background:transparent;color:var(--mint)}
+.rc button:disabled{opacity:.45}
+.resFoot{width:100%;padding:0 12px 20px}
+/* dex */
+#dexList{width:100%;padding:12px;display:grid;gap:8px}
+.dx{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border-radius:16px;background:#18164a;border:1px solid #2f2b72}
+.dx canvas{width:56px;height:56px}
+.dx b{font-size:15px}
+.dx span{display:block;font-size:12px;color:var(--mute)}
+.dx.unk{opacity:.45}
+.secH{width:100%;margin:12px 12px 0;padding:0 12px;font-size:13px;color:var(--mute);font-weight:700}
+/* story */
+#story{justify-content:flex-end;padding:0;background:#05061a}
+#storyBg{position:absolute;inset:0;width:100%;height:100%}
+#storyBox{position:relative;width:100%;padding:16px 18px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0b0a26c0,#0b0a26f5 30%);min-height:34%}
+#who{display:inline-block;margin:0 0 6px;padding:3px 12px;border-radius:999px;background:#2a2670;font-weight:900;font-size:14px}
+#who.narr{background:transparent;padding:0;color:var(--mute);font-weight:700}
+#line{margin:0;font-size:18px;line-height:1.7;min-height:5.1em}
+#storyCtl{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+#storyCtl small{color:var(--mute)}
+#chapter{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:13px;font-weight:700}
+/* help */
+.help{text-align:left;font-size:14px;margin:0;padding-left:1.2em}
+.help li{margin:6px 0}
+.roles{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;text-align:left;font-size:13px;margin:10px 0 0}
+.roles b{color:var(--mint);white-space:nowrap}
+.credit{font-size:11px;color:var(--mute);text-align:left;margin:10px 0 0}
+@media (prefers-reduced-motion:reduce){#toast,#banner{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="chip" id="hpChip"><small>母艦</small><b id="hpV">20</b></div>
+    <div class="chip" id="moneyChip"><small>資金</small><b id="moneyV">0</b></div>
+    <div class="chip"><small>波</small><b id="waveV">0/10</b></div>
+    <span class="sp"></span>
+    <button class="ib" id="speedBtn" aria-pressed="false">×1</button>
+    <button class="ib" id="menuBtn" aria-label="一時停止">II</button>
+  </header>
+  <div id="stage"><canvas id="cv"></canvas><div id="banner"></div><div id="toast" role="status"></div></div>
+  <footer id="dock">
+    <div id="palette"></div>
+    <div id="info" hidden>
+      <canvas id="infoIcon" width="88" height="88"></canvas>
+      <div id="infoTxt"><b id="infoName"></b><span id="infoStat"></span></div>
+      <div id="infoBtns">
+        <button class="sb up" id="upBtn">強化<small id="upCost"></small></button>
+        <button class="sb up" id="brA" hidden></button>
+        <button class="sb up" id="brB" hidden></button>
+        <button class="sb" id="sellBtn">売却<small id="sellVal"></small></button>
+        <button class="sb x" id="closeBtn" aria-label="閉じる">×</button>
+      </div>
+    </div>
+    <button id="waveBtn"><span id="waveMain">ウェーブ 1 開始</span><small id="waveSub"></small></button>
+  </footer>
+
+  <!-- title -->
+  <section class="ov" id="title">
+    <h1>星屑の航路</h1>
+    <canvas id="titleArt"></canvas>
+    <p class="lead">光の仲間とブロックで敵の航路をつくり、故郷へ帰る採掘船団の母艦を守る。</p>
+    <div class="btns">
+      <button class="big pri" id="resumeBtn" hidden>続きから<small id="resumeTxt"></small></button>
+      <button class="big" id="startBtn">航路へ</button>
+      <button class="big ghost" id="helpBtn">遊び方</button>
+      <button class="big ghost" id="soundBtn">音: オン</button>
+    </div>
+  </section>
+
+  <!-- map -->
+  <section class="ov full" id="map" hidden>
+    <div class="bar" style="flex-wrap:wrap">
+      <h2>航路マップ</h2>
+      <div class="chip"><small>研究の星</small><b id="mapStars">0</b></div>
+      <button class="pill" id="toTitleFromMap" aria-label="タイトルへ">≡</button>
+      <div style="flex-basis:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+        <button class="pill" id="openRes">研究</button>
+        <button class="pill" id="openDex">図鑑</button>
+        <button class="pill" id="openLog">物語</button>
+        <button class="pill" id="openHelp2">遊び方</button>
+      </div>
+    </div>
+    <div id="routeWrap">
+      <div id="home"><b>故郷の星</b><span id="homeTxt">まだ遠い</span></div>
+      <div id="nodes"></div>
+    </div>
+    <div id="sheet">
+      <h3 id="shName"></h3>
+      <p id="shDesc"></p>
+      <div class="mini" id="shTags"></div>
+      <div class="row">
+        <button class="big pri" id="goBtn">出撃</button>
+        <button class="big hot" id="goHard">高難度</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- research -->
+  <section class="ov full" id="research" hidden>
+    <div class="bar"><h2>研究</h2><div class="chip"><small>使える星</small><b id="resStars">0</b></div><button class="pill" id="resBack">戻る</button></div>
+    <div id="resList"></div>
+    <div class="resFoot"><button class="big ghost" id="resReset">研究をすべて戻す<small>使った星はすべて戻る</small></button>
+    <p class="note">星は宙域をクリアすると最大3つ、高難度でさらに3つ手に入る。</p></div>
+  </section>
+
+  <!-- dex -->
+  <section class="ov full" id="dex" hidden>
+    <div class="bar"><h2>図鑑</h2><button class="pill" id="dexBack">戻る</button></div>
+    <div class="secH">仲間</div>
+    <div id="dexAllies" style="width:100%;padding:8px 12px 0;display:grid;gap:8px"></div>
+    <div class="secH">敵</div>
+    <div id="dexList"></div>
+  </section>
+
+  <!-- log -->
+  <section class="ov full" id="log" hidden>
+    <div class="bar"><h2>物語</h2><button class="pill" id="logBack">戻る</button></div>
+    <div id="logList" style="width:100%;padding:12px"></div>
+  </section>
+
+  <!-- story -->
+  <section class="ov" id="story" hidden>
+    <canvas id="storyBg"></canvas>
+    <div id="chapter"><span id="chapName"></span><button class="pill" id="skipBtn">スキップ</button></div>
+    <div id="storyBox">
+      <div id="who"></div>
+      <p id="line"></p>
+      <div id="storyCtl"><small id="storyPos"></small><button class="pill" id="nextLine">次へ</button></div>
+    </div>
+  </section>
+
+  <section class="ov" id="help" hidden>
+    <div class="card">
+      <h2>遊び方</h2>
+      <ul class="help">
+        <li>下のボタンで種類を選び、盤面の空きマスをタップして置く。置けるマスには点が出る。</li>
+        <li>置いたものはすべて壁になる。敵は残った道の最短ルートを進む。桃色の点線が今の航路。</li>
+        <li>航路を完全にふさぐ置き方はできない。遠回りさせるほど攻撃を当てられる。</li>
+        <li>ドローンと運搬船は壁を無視して母艦へまっすぐ飛ぶ。</li>
+        <li>置いたものをタップすると強化と売却。3段目の強化は2つの型から選ぶ。ウェーブが始まる前なら全額戻る。</li>
+        <li>休憩中に次のウェーブを早く呼ぶと、残り秒数ぶんの資金が入る。</li>
+        <li>母艦の残り体力で星1〜3。星は研究に使う。クリアした宙域は高難度でも遊べる。</li>
+        <li>宙域をクリアすると物語が進み、新しい仲間が加わる。</li>
+        <li>ウェーブ開始時点で自動保存される。</li>
+      </ul>
+      <div class="roles">
+        <b>Aurora Lance</b><span>単体に強い光線。飛行敵にも届く</span>
+        <b>Lumenfin</b><span>周りの敵を減速。飛行敵にも届く</span>
+        <b>Helios</b><span>着弾点の周りを焼く。地上のみ</span>
+        <b>Lone Wisp</b><span>隣り合う仲間の攻撃力を上げる</span>
+        <b>残骸ブロック</b><span>安い壁。攻撃しない</span>
+      </div>
+      <p class="credit">音楽: space-moments の Hyperdrive、Lumenfin Drift、Solar Approach、Lone Wisp。譜面からページ内で合成して鳴らす。</p>
+      <button class="big pri" id="helpClose">閉じる</button>
+    </div>
+  </section>
+
+  <section class="ov" id="pause" hidden>
+    <div class="card">
+      <h2>一時停止</h2>
+      <button class="big pri" id="resumePlay">続ける</button>
+      <button class="big" id="bgmBtn">BGM: オン</button>
+      <button class="big" id="seBtn">効果音: オン</button>
+      <button class="big" id="helpBtn2">遊び方</button>
+      <button class="big" id="restartBtn">この宙域を最初から</button>
+      <button class="big ghost" id="toMap">航路マップへ<small>ウェーブ開始時点の状態は残る</small></button>
+    </div>
+  </section>
+
+  <section class="ov" id="result" hidden>
+    <div class="card">
+      <h2 id="resTitle"></h2>
+      <div class="stars" id="resStarsV"></div>
+      <p class="lead" id="resText"></p>
+      <button class="big pri" id="storyGo">物語の続きへ</button>
+      <button class="big pri" id="mapBtn">航路マップへ</button>
+      <button class="big" id="againBtn">もう一度</button>
+    </div>
+  </section>
+</div>
+<script type="module">import {buildScore} from "./synth.js";window.SYNTH={buildScore};</script>
+<script src="sim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
