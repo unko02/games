@@ -5,3 +5,6 @@
 - 朝鮮五目並べ: `korean-gomoku/`
 - マインスイーパー: `minesweeper/`
 - 将棋: `shogi/`
+- 一人麻雀: `hitori-mahjong/`
+- ひとつ余るタイル: `tile-puzzle/`
+- 星屑の航路: `hoshikuzu-no-kouro/`
