@@ -4,3 +4,4 @@
 
 - 朝鮮五目並べ: `korean-gomoku/`
 - マインスイーパー: `minesweeper/`
+- 将棋: `shogi/`
