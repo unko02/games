@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一人麻雀</title>
+<meta name="claude:search" content="スマホで遊べる一人麻雀。相手3人はツモ切りだけをするので、自分の手作りと鳴き・立直・和了に集中できる。和了ると役・翻・符の内訳と点数の計算式が解説つきで表示される。緑の卓に象牙色の牌を並べたリーチ麻雀の練習ゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--felt:#0e5638;--felt2:#0a4329;--ink:#f4efe1;--dim:#b9c9bd;--tile:#fbf7ea;--edge:#d9cfb2;--red:#d8423a;--gold:#f0d58a;--panel:rgba(0,0,0,.2)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 80% at 50% 40%,#13693f 0%,var(--felt) 45%,var(--felt2) 100%) fixed;color:var(--ink);font:15px/1.5 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+#app{max-width:640px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:6px 8px calc(78px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:8px;padding:2px 0 6px}
+header h1{font:900 19px/1 "Noto Serif JP",serif;margin:0;letter-spacing:.02em}
+header .round{font-size:13px;color:var(--dim);flex:1}
+.hbtn{background:var(--panel);border:1px solid rgba(255,255,255,.18);border-radius:10px;min-height:36px;padding:0 10px;font-size:13px}
+.hbtn[aria-pressed=true]{background:var(--ink);color:var(--felt2);border-color:var(--ink)}
+
+/* 牌 */
+.t{--w:var(--tw,28px);--h:calc(var(--w)*1.36);position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:var(--w);height:var(--h);background:linear-gradient(#fffdf5,var(--tile));border-radius:calc(var(--w)*.14);box-shadow:0 calc(var(--w)*.09) 0 var(--edge),0 calc(var(--w)*.12) calc(var(--w)*.12) rgba(0,0,0,.35);color:#222;font-family:"Noto Serif JP",serif;font-weight:900;line-height:1;flex:none;vertical-align:bottom;user-select:none}
+.t b{font-size:calc(var(--w)*.56)}
+.t i{font-style:normal;font-size:calc(var(--w)*.34);margin-top:calc(var(--w)*.04)}
+.t.s0 i{color:#b3261e}.t.s1 b,.t.s1 i{color:#1b4f9c}.t.s2 b,.t.s2 i{color:#13703a}
+.t.red b,.t.red i{color:#d32f2f}.t.red::after{content:"";position:absolute;top:calc(var(--w)*.1);right:calc(var(--w)*.1);width:calc(var(--w)*.16);height:calc(var(--w)*.16);border-radius:50%;background:#d32f2f}
+.t .z{font-size:calc(var(--w)*.66)}.t.g .z{color:#13703a}.t.r .z{color:#c62828}
+.t .haku{width:58%;height:62%;border:calc(var(--w)*.07) solid #3b6fb6;border-radius:3px}
+.t.back{background:linear-gradient(#2f8f6a,#1f6b4d);box-shadow:0 calc(var(--w)*.09) 0 #e8dfc4,0 calc(var(--w)*.12) calc(var(--w)*.12) rgba(0,0,0,.35)}
+.t.side{transform:rotate(90deg);margin:0 calc((var(--h) - var(--w))/2)}
+.t.called{opacity:.32}
+.t.last{outline:2px solid var(--gold);outline-offset:1px}
+.t.hl{background:linear-gradient(#fff6c8,#f3e3a0)}
+
+/* 卓 */
+.seat{background:var(--panel);border-radius:12px;padding:5px 7px 7px;margin-bottom:6px}
+.seat h2{font-size:12px;font-weight:600;margin:0 0 4px;color:var(--dim);display:flex;gap:6px;align-items:center}
+.seat h2 .pts{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums}
+.seat.turn h2{color:var(--gold)}
+.oya{background:var(--red);color:#fff;border-radius:4px;padding:0 4px;font-size:11px}
+.river{display:flex;flex-wrap:wrap;gap:3px 2px;min-height:calc(var(--tw)*1.36 + 4px);align-content:flex-start}
+#top .river{--tw:min(calc((100vw - 60px)/12),26px)}
+.sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.sides .river{--tw:min(calc((100vw - 80px)/12),26px)}
+#me .river{--tw:min(calc((100vw - 60px)/12),26px)}
+#info{display:flex;align-items:center;gap:10px;justify-content:space-between;background:rgba(0,0,0,.28);border-radius:12px;padding:6px 10px;margin-bottom:6px;flex-wrap:wrap}
+#info .dora{display:flex;gap:3px;align-items:center;--tw:22px}
+#info .lab{font-size:11px;color:var(--dim);margin-right:4px}
+#info .num{font-size:13px;font-variant-numeric:tabular-nums}
+#meld{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;--tw:min(calc((100vw - 40px)/16),30px);margin:6px 0 2px;min-height:4px}
+#meld .m{display:flex;gap:1px;align-items:flex-end}
+#hand{display:flex;align-items:flex-end;justify-content:center;gap:1px;--tw:min(calc((100vw - 30px)/14.6),46px);padding-top:12px;margin-top:4px}
+#hand .t{cursor:pointer;transition:transform .08s}
+#hand .gap{width:calc(var(--tw)*.35);flex:none}
+#hand .t.sel{transform:translateY(-10px)}
+#hand .t.off{filter:brightness(.6)}
+#hand .t.tp::before{content:"";position:absolute;bottom:calc(var(--h)*-0.28);left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--gold)}
+#status{margin-top:12px;font-size:13px;color:var(--dim);text-align:center;min-height:20px}
+#waits{margin:6px auto 0;font-size:13px;background:rgba(0,0,0,.25);border-radius:10px;padding:6px 10px;display:none;--tw:20px}
+#waits.on{display:block}
+#waits .w{display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0;white-space:nowrap}
+.fur{color:#ffb3ab;font-weight:600}
+
+/* 操作バー */
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(5,30,19,.92);backdrop-filter:blur(6px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:62px;align-items:center;z-index:5}
+.btn{min-height:46px;min-width:76px;padding:0 16px;border-radius:12px;border:0;background:#2d7a55;font-weight:700;font-size:16px;cursor:pointer}
+.btn.pri{background:var(--red);color:#fff}
+.btn.lite{background:var(--ink);color:var(--felt2)}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.3);font-weight:500}
+.btn:focus-visible,.hbtn:focus-visible,.tab:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn .mini{--tw:16px;display:inline-flex;gap:1px;margin-left:6px;vertical-align:middle}
+
+/* モーダル */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:10;overflow-y:auto;padding:12px 8px calc(20px + env(safe-area-inset-bottom))}
+#modal.on{display:block}
+.sheet{max-width:600px;margin:0 auto;background:#fbf8ef;color:#1f2a24;border-radius:16px;padding:16px 16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.sheet h2{font:900 22px/1.2 "Noto Serif JP",serif;margin:0 0 4px}
+.sheet h3{font-size:15px;margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid #e4dcc6;color:#0e5638}
+.sheet .sub{color:#5b665f;font-size:13px;margin:0 0 10px}
+.sheet .score{font:900 30px/1.1 "Noto Serif JP",serif;color:#b3261e;margin:8px 0 2px}
+.sheet .score small{font-size:16px;color:#1f2a24;margin-right:8px}
+.sheet .rh{display:flex;flex-wrap:wrap;gap:2px;align-items:flex-end;--tw:min(calc((100vw - 70px)/15),30px);margin:6px 0}
+.sheet .rh .sp{width:8px}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #ece5d2;align-items:baseline}
+.rows li .nm{font-weight:700}
+.rows li .v{margin-left:auto;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rows li .ds{display:block;font-size:12.5px;color:#5b665f;font-weight:400}
+.rows li.tot{border-bottom:0;font-weight:700;color:#0e5638}
+.groups{display:flex;flex-wrap:wrap;gap:10px;--tw:22px}
+.grp{display:flex;flex-direction:column;align-items:center;gap:3px}
+.grp .ts{display:flex;gap:1px}
+.grp small{font-size:11px;color:#5b665f}
+.grp.win small{color:#b3261e;font-weight:700}
+.calc{background:#f1ebd9;border-radius:10px;padding:8px 10px;font-size:13.5px;margin:0;list-style:none}
+.calc li{padding:2px 0}
+.alt{font-size:13px;color:#3d4a43}
+.alt li{padding:3px 0}
+.alt .pick{color:#b3261e;font-weight:700}
+.deltas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;font-size:13px}
+.deltas div{background:#f1ebd9;border-radius:8px;padding:6px 2px}
+.deltas b{display:block;font-size:15px}
+.plus{color:#13703a}.minus{color:#b3261e}
+.sheet .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;position:sticky;bottom:-18px;background:#fbf8ef;padding:8px 0 4px}
+.sheet .btn{color:#fff}
+.sheet .btn.ghost{color:#1f2a24;border-color:#c9bfa5}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:6px 0 4px;padding-bottom:4px}
+.tab{flex:none;min-height:40px;padding:0 12px;border-radius:20px;border:1px solid #c9bfa5;background:#fff;font-size:14px;color:#1f2a24;cursor:pointer}
+.tab[aria-selected=true]{background:#0e5638;color:#fff;border-color:#0e5638}
+.sheet p{margin:6px 0}
+.sheet table{border-collapse:collapse;width:100%;font-size:13px}
+.sheet th,.sheet td{border-bottom:1px solid #e4dcc6;padding:5px 4px;text-align:left;vertical-align:top}
+.sheet th{color:#0e5638}
+.sheet td.n,.sheet th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.opt{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #ece5d2}
+.seg{display:flex;gap:4px}
+.seg button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #c9bfa5;background:#fff;color:#1f2a24}
+.seg button[aria-pressed=true]{background:#0e5638;color:#fff;border-color:#0e5638}
+@media (prefers-reduced-motion:reduce){#hand .t{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>一人麻雀</h1>
+    <span class="round" id="round"></span>
+    <button class="hbtn" id="hintBtn" aria-pressed="true">待ち表示</button>
+    <button class="hbtn" id="helpBtn">解説</button>
+  </header>
+  <section class="seat" id="top"></section>
+  <div class="sides"><section class="seat" id="left"></section><section class="seat" id="right"></section></div>
+  <div id="info"></div>
+  <section class="seat" id="me"></section>
+  <div id="meld"></div>
+  <div id="hand"></div>
+  <div id="status">読み込み中…</div>
+  <div id="waits"></div>
+</div>
+<div id="bar"></div>
+<div id="modal" role="dialog" aria-modal="true"></div>
+<script src="engine.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
