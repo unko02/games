@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>六角戦線</title>
+<style>
+  :root {
+    --bg: #121823; --panel: #1d2533; --panel2: #263044; --text: #e8ecf2; --muted: #98a3b5;
+    --line: #36425a; --accent: #f0c050; --blue: #2d6cdf; --red: #cf3a30; --ok: #3f6b33;
+  }
+  * { box-sizing: border-box; }
+  :root { color-scheme: dark; }
+  * { scrollbar-width: thin; scrollbar-color: #46536e transparent; }
+  html { scrollbar-color: #46536e var(--bg); }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 7px 12px;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0 4px 0 0; letter-spacing: 3px; }
+  .stat { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .stat b { color: var(--text); font-size: 16px; margin-left: 2px; }
+  .stat small { color: #9fd38a; }
+  .spacer { flex: 1; }
+  button { font: inherit; font-size: 14px; color: var(--text); background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 11px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--ok); border-color: #64955a; }
+  button.small { padding: 3px 8px; font-size: 13px; }
+  .chk { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  main { display: flex; gap: 10px; padding: 10px; align-items: flex-start; }
+  #mapcol { position: relative; flex: 1 1 auto; min-width: 0; }
+  #mapwrap { overflow: auto; height: calc(100vh - 78px); border-radius: 6px; background: #0e131b; display: flex; overscroll-behavior: contain; }
+  #map { display: block; margin: auto; flex: 0 0 auto; touch-action: none; }
+  #zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; }
+  #zoom button { min-width: 34px; padding: 4px 6px; background: rgba(29, 37, 51, .88); }
+  #zoom #zoom-pct { min-width: 54px; font-size: 13px; }
+  #zoom button.on { border-color: var(--accent); color: var(--accent); }
+  #mini-box { padding: 8px 12px 10px; }
+  #mini-box.hide { display: none; }
+  #mini-box h2 { display: flex; align-items: center; gap: 6px; }
+  #mini-box h2 .muted { font-size: 11px; letter-spacing: 0; flex: 1; }
+  #mini-box h2 button { padding: 1px 8px; font-size: 12px; }
+  #mini { display: block; margin: 0 auto; cursor: crosshair; touch-action: none; border-radius: 4px; }
+  #demo-tag { position: absolute; left: 12px; top: 10px; padding: 4px 12px; border-radius: 6px; font-weight: bold; letter-spacing: 3px;
+    background: rgba(12, 16, 24, .8); border: 1px solid var(--accent); color: var(--accent); display: none; pointer-events: none; }
+  #demo-tag.show { display: block; }
+  #demo-back { position: absolute; left: 12px; top: 52px; display: none; background: rgba(12, 16, 24, .9); border-color: var(--accent); }
+  #demo-back.show { display: block; }
+  #banner { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(.96); pointer-events: none; z-index: 5;
+    padding: 14px 34px; border-radius: 10px; font-size: 26px; font-weight: bold; letter-spacing: 4px;
+    background: rgba(12, 16, 24, .85); border: 2px solid var(--line); opacity: 0; transition: opacity .25s, transform .25s; white-space: nowrap; }
+  #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  aside { flex: 0 0 300px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
+  aside > section { flex-shrink: 0; }
+  aside section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  aside h2 { font-size: 12px; color: var(--muted); margin: 0 0 6px; font-weight: normal; letter-spacing: 2px; }
+  #info { font-size: 13.5px; line-height: 1.6; min-height: 150px; }
+  #info .terrain { padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px dashed var(--line); }
+  .tag { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 12px; color: #fff; }
+  #info .weapon { margin-top: 3px; }
+  #info .forecast { margin-top: 8px; padding: 6px 8px; border-radius: 6px; background: #3a2424; border: 1px solid #7a3a3a; }
+  .dots { color: #ffd54a; letter-spacing: 1px; }
+  .bar { display: inline-block; height: 8px; background: #5fbf5a; border-radius: 2px; vertical-align: middle; margin-left: 4px; }
+  .muted { color: var(--muted); }
+  #actions { font-size: 13.5px; line-height: 1.6; }
+  #actions .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  #actions .notice { color: var(--accent); margin-top: 4px; }
+  #log-body { font-size: 12px; line-height: 1.55; max-height: 230px; overflow: auto; }
+  .overlay { position: fixed; inset: 0; background: rgba(6, 9, 14, .78); display: none; align-items: center;
+    justify-content: center; z-index: 10; padding: 16px; }
+  .overlay.show { display: flex; }
+  .overlay.see { background: rgba(6, 9, 14, .45); }
+  a.linkbtn { display: inline-block; font-size: 14px; color: var(--text); background: #4a4126; border: 1px solid var(--accent); border-radius: 6px; padding: 6px 11px; text-decoration: none; }
+  a.linkbtn:hover { background: #5c5130; }
+  .overlay.main { background: #0e131b url(assets/img/title.jpg) left top / cover no-repeat; align-items: center; }
+  .overlay.main.low { align-items: flex-end; }
+  #endroll { position: fixed; inset: 0; z-index: 40; overflow: hidden; text-align: center; color: #f0e6d2;
+    background: linear-gradient(rgba(6, 9, 14, .5), rgba(6, 9, 14, .5)), #0e131b url(assets/img/endroll.jpg) center / cover no-repeat; }
+  #endroll .roll { text-shadow: 0 1px 4px #000, 0 0 12px rgba(0, 0, 0, .8); }
+  #endroll .roll { position: absolute; left: 0; right: 0; top: 100%; animation: endroll linear forwards; }
+  #endroll h1 { font-size: 52px; letter-spacing: 12px; margin: 0 0 40px; }
+  #endroll h3 { font-size: 17px; color: var(--accent); margin: 0 0 16px; letter-spacing: 4px; }
+  #endroll p { margin: 10px 0; font-size: 19px; }
+  #endroll section { margin: 0 0 40vh; }
+  #endroll section.fin { margin: 0; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+  #endroll button { position: absolute; right: 16px; bottom: 16px; opacity: .7; }
+  @keyframes endroll { from { top: 100%; transform: translateY(0); } to { top: 100%; transform: translateY(-100%); } }
+  .dialog { display: none; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px;
+    max-width: 700px; width: 100%; max-height: 92vh; overflow: auto; }
+  .dialog.wide { max-width: 1080px; }
+  .dialog.show { display: block; }
+  .dialog h2 { margin: 0 0 12px; font-size: 18px; }
+  .dialog .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  #ov-title { text-align: center; width: auto; max-width: min(700px, 100%); padding: 14px 18px; margin-bottom: -4px;
+    background: rgba(29, 37, 51, .62); }
+  #ov-title .row { justify-content: center; margin-top: 0; }
+  #btn-sound-title { display: none; position: fixed; top: 12px; right: 62px; height: 38px; min-width: 40px; font-size: 18px; background: rgba(29, 37, 51, .7); }
+  .overlay.main #btn-sound-title { display: block; }
+  .fs-btn { min-width: 38px; }
+  .fs-btn svg { width: 18px; height: 18px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+  .fs-btn .fs-out, .fs-btn.on .fs-in { display: none; }
+  .fs-btn.on .fs-out { display: inline; }
+  #btn-full-title { display: none; position: fixed; top: 12px; right: 12px; width: 42px; height: 38px; background: rgba(29, 37, 51, .7); }
+  .overlay.main #btn-full-title { display: block; }
+  #btn-start { display: none; font-size: 18px; padding: 10px 28px; }
+  #ov-title.gate #btn-start { display: inline-block; }
+  #ov-title.gate .row, #ov-title.gate #title-note { display: none; }
+  html:has(.overlay.main.show) { overflow: hidden; }
+  .choice button { min-width: 96px; } .choice button.on { border-color: var(--accent); background: #4a4126; }
+  .maps { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+  .maps button { text-align: left; } .maps button.on { border-color: var(--accent); background: #4a4126; }
+  .maps .muted { font-size: 12.5px; }
+  .medals { float: right; display: flex; align-items: flex-end; gap: 3px; margin: 0 0 4px 8px; }
+  .medal { display: block; }
+  .maps .map-item { position: relative; display: flex; }
+  .maps .map-item > .pick { flex: 1; }
+  .maps .map-item.del > .pick { padding-right: 56px; }
+  .maps .map-del { position: absolute; top: 6px; right: 6px; padding: 1px 8px; font-size: 12px; }
+  .maps-row { margin-top: 8px; align-items: center; }
+  #setup-msg { font-size: 13px; flex: 1 1 260px; }
+  .ctrl-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .ctrl-row .name { width: 64px; font-weight: bold; }
+  .prod-item { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; margin-bottom: 6px; padding: 8px 10px; }
+  .prod-item canvas { flex: 0 0 auto; }
+  .prod-item .cost { color: var(--accent); margin-left: 6px; }
+  .prod-item .desc { font-size: 12.5px; color: var(--muted); }
+  table.list { border-collapse: collapse; width: 100%; font-size: 13px; }
+  table.list th, table.list td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  table.list th { color: var(--muted); font-weight: normal; white-space: nowrap; }
+  table.list tr.click { cursor: pointer; } table.list tr.click:hover td { background: #2a3448; }
+  table.rates { border-collapse: collapse; font-size: 12.5px; }
+  table.rates th, table.rates td { border: 1px solid #2b3549; padding: 2px 4px; text-align: center; }
+  table.rates th.v { writing-mode: vertical-rl; white-space: nowrap; font-weight: normal; color: var(--muted); padding: 4px 2px; }
+  table.rates td.n { text-align: left; white-space: nowrap; }
+  img.ico { vertical-align: middle; margin-right: 6px; }
+  table.list td.nm { white-space: nowrap; vertical-align: middle; }
+  table.rates th.ic { padding: 3px 1px 0; border-bottom: 0; }
+  table.rates th.ic img.ico { margin: 0; display: block; }
+  .ico-sp { display: inline-block; width: 36px; }
+  table.stats th { text-align: left; } table.stats td { text-align: right; font-variant-numeric: tabular-nums; }
+  #stats-metrics button.on { border-color: var(--accent); background: #4a4126; }
+  #stats-legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0 4px; font-size: 13px; }
+  #stats-legend .key { display: inline-flex; align-items: center; gap: 4px; }
+  #stats-chart-box { position: relative; }
+  #stats-chart { display: block; }
+  #stats-tip { position: absolute; pointer-events: none; background: rgba(12, 16, 24, .95); border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 10px; font-size: 13px; line-height: 1.5; min-width: 150px; }
+  #stats-tip svg { vertical-align: middle; margin-right: 4px; }
+  #ov-help { line-height: 1.75; font-size: 14px; }
+  #ov-help h3 { font-size: 15px; margin: 14px 0 2px; color: var(--accent); }
+  #ov-help p { margin: 2px 0; }
+  #ov-over { text-align: center; }
+  #ov-over h2 { font-size: 34px; letter-spacing: 8px; }
+  #battle { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 8; display: none;
+    width: min(640px, calc(100vw - 20px)); background: rgba(22, 28, 40, .97); border: 2px solid var(--line); border-radius: 12px;
+    padding: 12px 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }
+  #battle.show { display: block; }
+  #battle h3 { margin: 0 0 8px; font-size: 15px; letter-spacing: 3px; color: var(--accent); text-align: center; }
+  #battle .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  #battle .side { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  #battle .side .title { font-weight: bold; margin-bottom: 4px; }
+  #battle .machines { display: grid; grid-template-columns: repeat(5, 32px); gap: 3px; margin: 6px 0 8px; min-height: 49px; }
+  #battle .machines canvas { width: 32px; height: 23px; transition: opacity .2s, filter .2s; }
+  #battle .machines canvas.dead { opacity: .18; filter: grayscale(1); }
+  #battle .machines canvas.fire { filter: brightness(1.8); }
+  #battle .machines canvas.hit { outline: 2px solid #ff5a4a; }
+  #battle table { width: 100%; font-size: 13px; border-collapse: collapse; }
+  #battle td { padding: 1px 2px; } #battle td.v { text-align: right; font-weight: bold; }
+  #battle tr.rate td { color: var(--accent); font-size: 14.5px; }
+  #battle .result { text-align: center; margin-top: 8px; min-height: 22px; font-size: 14px; }
+  #battle .row { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+  #battle select { font: inherit; font-size: 13px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
+  @media (max-width: 920px) { main { flex-direction: column; } #mapcol { width: 100%; } aside { flex-basis: auto; width: 100%; overflow-y: visible; scrollbar-gutter: auto; } #mapwrap { max-height: 70vh; }
+    html { scrollbar-gutter: stable; }  }
+  #btn-sound { min-width: 38px; }
+  #sound-panel { position: fixed; top: 48px; right: 12px; z-index: 30; width: 260px; padding: 10px 12px; border-radius: 8px;
+    background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0, 0, 0, .5); font-size: 13px; }
+  #sound-panel[hidden] { display: none; }
+  #sound-panel .sp-title { font-weight: bold; margin-bottom: 6px; }
+  #sound-panel .sp-row { display: flex; align-items: center; gap: 8px; margin: 7px 0; cursor: pointer; }
+  #sound-panel .sp-name { width: 44px; color: var(--muted); }
+  #sound-panel input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+  #sound-panel output { width: 28px; text-align: right; }
+  #sound-panel .sp-note { margin: 6px 0 0; font-size: 12px; }
+  .mid { font-family: Consolas, monospace; font-size: 12px; color: #a9bdd3; background: #1b2533; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; letter-spacing: 0; font-weight: normal; }
+  #hd-map[hidden] { display: none; }
+  #records-body { max-height: 60vh; overflow: auto; }
+  #records-body .rec-h { font-size: 15px; margin: 14px 0 6px; }
+  #records-body .rec-h:first-child { margin-top: 0; }
+  table.rec { border-collapse: collapse; font-size: 13px; width: 100%; }
+  table.rec th, table.rec td { border-bottom: 1px solid var(--line); padding: 3px 8px; text-align: center; }
+  table.rec th { color: var(--muted); font-weight: normal; }
+  #replay-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6; display: flex; gap: 6px; align-items: center;
+    flex-wrap: wrap; justify-content: center; padding: 6px 10px; border-radius: 10px; background: rgba(20, 27, 38, .92); border: 1px solid var(--line);
+    transition: opacity .4s; max-width: calc(100vw - 30px); }
+  #replay-bar[hidden] { display: none; }
+  #replay-bar .tagline { font-weight: bold; letter-spacing: 2px; color: var(--accent); }
+  #replay-bar button.on { border-color: var(--accent); color: var(--accent); }
+  #rp-speed { display: flex; gap: 3px; }
+  #rp-pos { font-size: 12.5px; color: var(--muted); min-width: 170px; }
+  body.recview aside, body.recview header > :not(h1):not(.keep) { display: none; }
+  body.recview main { padding: 6px; }
+  body.recview #mapwrap { height: calc(100vh - 56px); }
+  body.recview.calm #replay-bar, body.recview.calm #zoom { opacity: 0; pointer-events: none; }
+  body.recview.calm, body.recview.calm canvas { cursor: none; }
+  body.rp-nobar #replay-bar, body.rp-nobar #zoom { display: none; }
+  #rp-show { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 6; padding: 1px 16px 2px; font-size: 12px;
+    border-radius: 8px 8px 0 0; border-bottom: none; background: rgba(20, 27, 38, .85); opacity: .55; transition: opacity .4s; }
+  #rp-show:hover { opacity: 1; }
+  #rp-show[hidden] { display: none; }
+  body.recview.calm #rp-show { opacity: 0; pointer-events: none; }
+  #actions h2.fold-h { display: flex; align-items: center; gap: 6px; }
+  #actions h2.fold-h button { margin-left: auto; padding: 1px 8px; font-size: 12px; letter-spacing: 0; }
+  #actions.fold { padding-top: 6px; padding-bottom: 6px; }
+  #actions.fold h2 { margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>六角戦線</h1>
+  <span class="stat keep">ターン <b id="turn">-</b></span>
+  <span class="stat keep">手番 <b id="side">-</b></span>
+  <span class="stat keep" id="hd-map" hidden></span>
+  <span class="stat">軍事予算 <b id="funds">-</b> <small id="income"></small></span>
+  <span class="stat">相場 <b id="market">-</b></span>
+  <span class="stat">都市 <b id="cities">-</b></span>
+  <span class="stat">空港 <b id="airports">-</b></span>
+  <span class="stat">部隊 <b id="units">-</b></span>
+  <span class="spacer"></span>
+  <label class="chk"><input type="checkbox" id="fast"> CPU を速く</label>
+  <label class="chk"><input type="checkbox" id="show-battle" checked> 戦闘画面</label>
+  <button id="btn-list">部隊表</button>
+  <button id="btn-spec">性能表</button>
+  <button id="btn-rates">攻撃率</button>
+  <button id="btn-stats">成績表</button>
+  <button id="btn-next">次の部隊 (N)</button>
+  <button id="btn-end" class="primary">ターン終了</button>
+  <button id="btn-sound" title="音の設定（BGM・効果音の音量と消音）">🔊</button>
+  <button id="btn-full" class="fs-btn" title="全画面にする"><svg class="fs-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="fs-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+  <button id="btn-menu">メニュー</button>
+</header>
+<main>
+  <div id="mapcol">
+    <div id="mapwrap"><canvas id="map" width="900" height="600"></canvas></div>
+    <div id="demo-tag">★DEMO★</div>
+    <button id="demo-back">タイトルへもどる</button>
+    <div id="zoom"><button id="mini-btn" title="全体図（縮小マップ）を出す・隠す（M キー）">全体図</button><button id="zoom-fit" title="地図の全体が入る大きさにする">全体</button><button id="zoom-out" title="小さく（−キー・ホイールを手前に）">−</button><button id="zoom-pct" title="100% にもどす（0 キー）">100%</button><button id="zoom-in" title="大きく（＋キー・ホイールを奥に）">＋</button></div>
+  </div>
+  <aside>
+    <section id="mini-box"><h2>全体図 <span class="muted">クリックかドラッグでそこを見る</span><button id="mini-hide" class="small" title="全体図を隠す（M キー）">隠す</button></h2><canvas id="mini" width="276" height="180"></canvas></section>
+    <section id="info"></section>
+    <section id="actions"></section>
+    <section id="log"><h2>記録</h2><div id="log-body"></div></section>
+  </aside>
+</main>
+<div id="banner"></div>
+<div id="replay-bar" hidden>
+  <span class="tagline">録画</span>
+  <button id="rp-restart" class="small" title="最初から再生する">⏮ 最初から</button>
+  <button id="rp-play" class="small primary" title="再生・一時停止（スペース）">⏸ 止める</button>
+  <button id="rp-step" class="small" title="1 手すすめる（→ キー）">1 手 ▶</button>
+  <span id="rp-speed" title="再生の速さ（何倍か）"><button class="small" data-speed="1">×1</button><button class="small" data-speed="4">×4</button><button class="small" data-speed="8">×8</button><button class="small" data-speed="16">×16</button><button class="small" data-speed="32">×32</button><button class="small" data-speed="64">×64</button></span>
+  <span id="rp-pos"></span>
+  <button id="rp-view" class="small" title="右の欄（全体図・説明・操作・記録）と上のボタンを隠して、地図を大きく見せる（H キー）。マウスを止めると、この欄とボタンも消える">大きく見せる</button>
+  <button id="rp-hide" class="small" title="この欄と右下のボタンを隠す（C キー）。下のまん中の「▲ 録画」か C キーで出す">隠す</button>
+  <button id="rp-exit" class="small" title="再生をやめてタイトルにもどる（Esc）">やめる</button>
+</div>
+<button id="rp-show" hidden title="録画の欄を出す（C キー）">▲ 録画</button>
+<div id="sound-panel" hidden>
+  <div class="sp-title">音の設定 <span class="muted">（次に開いたときも同じ）</span></div>
+  <label class="sp-row"><input type="checkbox" id="snd-mute"> 消音（音をすべて消す）</label>
+  <label class="sp-row"><span class="sp-name">BGM</span><input type="range" id="snd-music" min="0" max="100" step="5"><output id="snd-music-v">70</output></label>
+  <label class="sp-row"><span class="sp-name">効果音</span><input type="range" id="snd-sfx" min="0" max="100" step="5"><output id="snd-sfx-v">80</output></label>
+  <p class="muted sp-note">音は最初のクリックかキーのあとに鳴り始める。別のタブに移ると止まる。</p>
+</div>
+<div id="battle">
+  <h3 id="battle-title">戦闘</h3>
+  <div class="sides">
+    <div class="side" id="battle-a"></div>
+    <div class="side" id="battle-t"></div>
+  </div>
+  <div class="result" id="battle-result"></div>
+  <div class="row" id="battle-buttons"></div>
+</div>
+<div id="overlay" class="overlay">
+  <button id="btn-sound-title" title="音の設定（BGM・効果音の音量と消音）">🔊</button>
+  <button id="btn-full-title" class="fs-btn" title="全画面にする"><svg class="fs-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="fs-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+  <div class="dialog" id="ov-title">
+    <button id="btn-start" class="primary">クリックしてはじめる</button>
+    <div class="row">
+      <button id="btn-new" class="primary">新しく始める</button>
+      <button id="btn-continue">続きから</button>
+      <button id="btn-records" title="地図・国・難しさごとの、戦った回数と最短で勝ったターン">戦績</button>
+      <button id="btn-help">戦い方</button>
+      <button id="btn-demo">デモを見る</button>
+      <button id="btn-replay" title="書き出した録画（JSON）を読みこんで、自動で再生する">録画を見る</button>
+      <button id="btn-endroll" title="作り付けの地図をすべてクリアすると見られる" hidden>エンドロール</button>
+      <input type="file" id="replay-file" accept=".json,application/json" hidden>
+       <a class="linkbtn" id="link-note" href="https://note.com/unko02" target="_blank" rel="noopener" data-goatcounter-click="rokkaku-sensen/note" data-goatcounter-title="note のリンク">制作記と応援（note）</a> 
+      <span class="notice" id="title-note" style="flex-basis:100%;color:var(--accent)"></span>
+    </div>
+  </div>
+  <div class="dialog" id="ov-setup">
+    <h2>新しいゲーム</h2>
+    <div class="muted">地図　<span style="font-size:12px">勲章は CPU に勝った国の色。大きいほど強い CPU に勝った印です。</span></div>
+    <div class="maps" id="setup-maps"></div>
+    <div class="muted" style="margin-top:14px">国の担当（人・CPU・なし）</div>
+    <div id="setup-sides"></div>
+    <div class="muted" style="margin-top:14px">CPU の難しさ</div>
+    <div class="row choice" id="setup-diff" style="margin-top:6px"></div>
+    <div class="notice" id="setup-note" style="color:var(--accent);margin-top:8px"></div>
+    <div class="row">
+      <button id="setup-start" class="primary">始める</button>
+      <button id="setup-back">もどる</button>
+    </div>
+  </div>
+  <div class="dialog" id="ov-prod">
+    <h2 id="prod-title">生産</h2>
+    <div id="prod-list"></div>
+    <div class="row"><button id="prod-close">やめる</button></div>
+  </div>
+  <div class="dialog wide" id="ov-list">
+    <h2 id="list-title">部隊表</h2>
+    <div id="list-body"></div>
+    <div class="row"><button class="primary close">閉じる</button></div>
+  </div>
+  <div class="dialog wide" id="ov-spec">
+    <h2 id="spec-title">性能表</h2>
+    <div id="spec-body"></div>
+    <div class="row"><button class="primary close">閉じる</button></div>
+  </div>
+  <div class="dialog wide" id="ov-rates">
+    <h2>攻撃率の表</h2>
+    <p class="muted" style="margin:0 0 8px">左の兵器が、その武器で上の兵器を撃つときの攻撃率（%）。− は撃てない。武器ごとに 6 つの組（歩兵・非装甲車・軽装甲車・戦車・ヘリ・航空機）への攻撃率が決まっていて、ねらわれる兵器の補正（戦闘機 −10・重攻撃機 −10・輸送ヘリ +10）を足してある。戦闘率 ＝（攻撃率 ＋ 熟練度 − 相手の回避率）×（1 − 相手の地形率）で、1 機ずつこの割合で当たる。</p>
+    <div id="rates-body" style="overflow:auto"></div>
+    <div class="row"><button class="primary close">閉じる</button></div>
+  </div>
+  <div class="dialog wide" id="ov-stats">
+    <h2>成績表 <span class="muted" style="font-size:13px">各軍を比べる。記録のない古い保存の続きでは、記録はこの版から数えはじめる。</span></h2>
+    <div id="stats-table" style="overflow:auto"></div>
+    <div class="row" id="stats-metrics" style="margin-top:12px"></div>
+    <div id="stats-legend"></div>
+    <div id="stats-chart-box"><canvas id="stats-chart" width="900" height="250"></canvas><div id="stats-tip" hidden></div></div>
+    <div id="stats-numbers" style="overflow:auto;max-height:240px"></div>
+    <div class="row"><button class="primary close">閉じる</button></div>
+  </div>
+  <div class="dialog" id="ov-menu">
+    <h2>メニュー</h2>
+    <div class="row">
+      <button id="menu-help">戦い方</button>
+      <button id="menu-title">タイトルへ</button>
+      <button id="menu-close" class="primary">ゲームにもどる</button>
+    </div>
+    <p class="muted">ゲームは人の番のたびに自動で保存される。タイトルの「続きから」で再開できる。</p>
+  </div>
+  <div class="dialog" id="ov-over">
+    <h2 id="over-title">勝利</h2>
+    <p id="over-text"></p>
+    <div class="row" style="justify-content:center"><button id="over-stats">成績表を見る</button><button id="over-replay" title="この局の手順を JSON に書き出す（タイトルの「録画を見る」で再生できる）">録画を書き出す</button><button id="over-again" hidden>もう一度見る</button><button id="over-ok" class="primary">タイトルへ</button></div>
+  </div>
+  <div class="dialog wide" id="ov-records">
+    <h2>戦績 <span class="muted" style="font-size:13px">地図 ID・国・難しさごとの、戦った回数と最短で勝ったターン</span></h2>
+    <div id="records-body"></div>
+    <p class="muted" id="records-note" style="font-size:12.5px;margin:10px 0 0"></p>
+    <div class="row">
+      <button id="records-export">書き出す（JSON）</button>
+      <button id="records-import" title="書き出した戦績を、いまの記録に重ねる（同じ局は 1 回しか数えない）">読みこむ（JSON・重ねる）</button>
+      <input type="file" id="records-file" accept=".json,application/json" hidden>
+      <button id="records-close" class="primary">閉じる</button>
+    </div>
+  </div>
+  <div class="dialog" id="ov-help">
+    <h2>戦い方</h2>
+    <h3>目的</h3>
+    <p>青軍と赤軍が、六角形のマスでできた地図の上で戦う。歩兵を敵の首都に入れて占領するか、敵の部隊を全滅させれば勝ちだ。決められたターン（地図ごとに決まっていて、灯台の小島は 20、三日月湾は 36）が過ぎたときは、持っている施設の多い国が勝つ。</p>
+    <h3>はじめ</h3>
+    <p>どの国も部隊を持たずに始まる。1 ターン目は生産だけで、2 ターン目から移動と戦闘ができる。新しく始めるときに、地図と、国ごとの担当（人・CPU・なし）と、CPU の難しさを選ぶ。「なし」の国の施設は中立になる。</p>
+    <h3>地図</h3>
+    <p>選べる地図は 5 枚ある（灯台の小島・風車の丘・鏡の湖・森と川の里・三日月湾）。どれも青軍と赤軍の 2 か国で、まわりは海だ。1 枚目から順に、地図そのものが難しくなる（CPU の難しさとは別だ）。灯台の小島・風車の丘・鏡の湖には空港がなく、歩兵と車両だけで戦う。森と川の里と三日月湾では、首都の近くの空港で航空機とヘリも作れる。地図のボタンには、頭にテーマ（小島・丘・湖・里・湾）、名前のあとに地図 ID と大きさ・国・決着のターンが出て、その下に地図のようすを 1 行で書いてある。</p>
+    <h3>部隊を動かす</h3>
+    <p>自分の部隊をクリックすると、動けるマスが青く光る。青いマスをクリックすると、そこへ動く。動いたあと、赤い枠の敵をクリックすると戦闘画面が開き、武器を選んで「交戦」で攻撃する。攻撃しないなら、<b>その部隊をもう一度クリック</b>すると待機（行動を終える）になる。「待機」のボタンや Enter でもよい。攻撃する前なら「戻す」（右クリックか Esc）で動きをやり直せる。</p>
+    <p>動かずにその場で戦ったり待機したりするときは、選んだ部隊をもう一度クリックする。動けるマスの青が消えて「ここで止まる」になり、となりの敵を攻撃するか、もう一度クリックして待機する。つまり、動かさずに待機するなら 3 回クリック（選ぶ → 止まる → 待機）だ。「選びなおす」で動けるマスの表示にもどる。</p>
+    <h3>戦闘</h3>
+    <p>となりのマスの敵だけを攻撃できる。攻撃した側が先に撃ち、生き残った相手が反撃する。部隊は最大 10 機で、1 機ずつ「戦闘率」の割合で当たり、当たった数だけ相手の機体が減る。</p>
+    <p>戦闘率 ＝（攻撃率 ＋ 熟練度 − 相手の回避率）×（1 − 相手の地形率）。攻撃率は武器と相手の兵器で決まる（「攻撃率」の表）。攻撃ヘリと攻撃機は戦車に強く、戦車は対空兵器に強く、対空兵器はヘリと航空機に強い。戦闘機と重攻撃機はねらわれにくく（攻撃率 −10）、輸送ヘリは撃たれ弱い（+10）。</p>
+    <h3>経験</h3>
+    <p>敵を 2 機倒すごとに熟練度が 1% 上がり（最大 15%）、回避率はその半分になる（最大 7.5%）。E) の点は熟練度 3% ごとに 1 つ増え、5 つでエースだ。</p>
+    <h3>生産と軍事予算</h3>
+    <p>地上の兵器は首都で作り、首都のマスか、となりの空いたマス（その兵器が入れる地形）に置く。1 ターンに最大 7 部隊だ。航空機とヘリは、首都から 3 マス以内の自分の空港で作り、その空港のマスに置く。都市と、首都から遠い空港では作れない（収入と補給の拠点）。作れるマスは、自分の番に緑の点線で示される。</p>
+    <p>値段は 基本価格 × 相場 で、相場は新しいターンのたびに 80〜130% の間で動く。航空機はとても高い（戦闘機は戦車の 4 倍）。作った部隊は次のターンから動ける。始めの軍事予算は 2000 で、ターンのはじめに、持っている施設から軍事予算が入る（首都 200・都市 80・空港 80）。1 つの国が持てる部隊は 25 まで（CPU は難しさで 20〜30）。</p>
+    <h3>占領</h3>
+    <p>歩兵と対戦車歩兵が、中立か敵の施設に延べ 10 機（10 人）ぶん居続けると、その施設は自分のものになる。行動を終えるか、動かさずにターンを終えるたびに、その部隊の機体数が「占領度」に足される。10 機の部隊は入ってすぐ、5 機の部隊は次のターンも居続けると占領する。ターンの終わりに歩兵がいなくなっていると、占領度は 0 にもどる（1 ターンの中で歩兵が入れかわるのはよい）。占領の途中のマスには、地図に「占 5/10」のように出て、マウスを乗せると占領度が見える。</p>
+    <h3>輸送と兵降車</h3>
+    <p>歩兵か対戦車歩兵を、動いて届く輸送車・輸送ヘリのマスへ動かすと乗る。乗せた部隊を動かしたあと「兵降車」を押し、緑のマスをクリックすると降ろせる。降りた歩兵はそのターンは動けない。輸送ヘリは川も山も海もこえる。輸送車・輸送ヘリがやられると、乗っている歩兵も失われる。</p>
+    <h3>補給と補充</h3>
+    <p>ターンのはじめに自分の施設にいる部隊は、燃料と弾が満タンになり、3 機まで補充される（1 機ごとにいまの値段の 1 割がかかる）。航空機は空港だけ、ヘリと戦闘攻撃機は首都・都市・空港で補給する。補給車のとなりにいる地上部隊とヘリも、燃料と弾がもらえる。</p>
+    <h3>燃料</h3>
+    <p>どの部隊も、動いたぶんだけ燃料が減る（歩兵の燃料は食料と体力のつもり）。燃料が移動力より少ないと、そのぶんしか動けない。航空機とヘリは、補給できる場所の外にいると毎ターン燃料が減り（「空での減り」）、0 になると墜落する。戦闘機は基地を離れて 3 ターンほどしか飛べない。弾はすべての武器にあり、1 回撃つごとに 1 減る。</p>
+    <h3>地形と ZOC</h3>
+    <p>地形は 10 種。森（10%）・山（15%）・都市（10%）・首都（15%）・空港（5%）は守りの助けになる（地形率）。荒地は足場が悪く、だれでも遅いが、守りの助けにはならない。車両は川と山に入れず、川を渡れるのは橋（川の上の道路）だけだ。海は航空機とヘリしか通れない。地上部隊は、敵の地上部隊のとなりのマスに入ると、そこで止まる（ZOC）。徒歩の部隊は、移動力が足りなくても（移動 2 の対戦車歩兵と山など）、となりのマスには 1 歩だけ入れる。</p>
+    <h3>こまの見かた</h3>
+    <p>こまの色が国、絵が兵器の種類だ（車両・歩兵・ヘリは横から、航空機は上から見た形。航空機とヘリは影が離れて、浮いて見える）。右下の数字は機体数で、7 以上は白、4〜6 は黄、3 以下は赤で出る。左下の金の点は E)、右上の黄色い丸の人の印は歩兵を乗せている印、「!」は燃料か弾が少ない印だ。行動を終えた部隊は暗くなる。</p>
+    <h3>操作のこつ</h3>
+    <p>右クリックか Esc でやめる・戻す。N で次の部隊、Enter で待機。敵の部隊をクリックすると、その敵が動ける範囲がオレンジ色で出る。</p>
+    <p>地図はドラッグで動かす。マウスのホイールで拡大・縮小する（カーソルの下が中心になる。Shift＋ホイールは横へスクロール）。タッチの画面では 2 本の指で広げる・つまむ。右下のボタンでも変えられ、「全体」で地図の全体が入る大きさ、真ん中の % を押すと 100% になる。キーは ＋ と − で拡大・縮小、0 で 100% だ。</p>
+    <p>右の欄の「全体図」は地図全体の縮図で、黄色い枠がいま見ているところだ。全体図をクリックかドラッグすると、そこを見る。右下の「全体図」のボタンか M キーで出す・隠す。</p>
+    <p>「部隊表」「性能表」「攻撃率」で一覧を見られる。「成績表」では、各軍の都市・空港・軍事予算・収入・部隊の数・生産した数・失った数・倒した数などを比べ、ターンごとの移り変わりをグラフで見られる。</p>
+    <h3>戦績</h3>
+    <p>勝負がつくと、人が受け持った国の結果が、このブラウザに自動で記録される。タイトルの「戦績」を押すと、地図 ID ごとに、受け持った国と CPU の難しさの組ごとの行で、戦った回数・勝ち・負け・引き分け・最短の勝ち（いちばん少ないターンで勝ったときのターン）・最後に戦った日が出る。人が受け持つ国のない局（CPU どうしの対戦やデモ）と、途中でやめた局は数えない。途中でやめた局も、「続きから」で続けて勝負がつけば数える。</p>
+    <p>地図 ID は、地図の中身（地形・施設と持ち主・国・決着のターンなど）から計算する名札で、「灯台の小島 #07035e」のように頭の 6 けたが出る。ゲームの更新で地図が変わると地図 ID も変わり、それまでの記録は「前の版」の札を付けて別に出る。</p>
+    <p>「書き出す（JSON）」で、記録をすべて JSON のファイルにできる。ほかの PC やブラウザへ持っていくときや、控えにしておくときに使う。持っていった先の「読みこむ（JSON・重ねる）」でそのファイルを選ぶと、いまの記録に重ねる（いまの記録は消えない）。1 つの局は 1 回しか数えないので、同じファイルを何度読みこんでも、二重には数えない。記録はブラウザの中にあり、ブラウザのデータを消すとなくなるので、ときどき書き出して控えにしておくとよい。</p>
+    <h3>録画と再生</h3>
+    <p>新しく始めた局は、戦いの手順（生産・移動・攻撃・待機・ターン終了など）が自動で記録される。途中でやめて「続きから」で続けても、1 つの局の録画になる。勝負がついた画面の「録画を書き出す」で、その局の録画を JSON のファイルにできる（ブラウザのダウンロード先に「六角戦線の録画_地図の名前_日時.json」の名前で入る）。ファイルに地図の中身は入らず、地図 ID（地図の番号）だけが入る。再生できるのは、この版にある地図の録画だけだ。</p>
+    <p>タイトルの「録画を見る」で録画のファイルを選ぶと、自動で再生が始まる。見せ方は CPU の番と同じだが、攻撃のたびの戦闘画面は出さず、地図の上の数字と光と短い音だけで見せる。終わると勝ち負けが出て、「もう一度見る」「成績表を見る」が使える。</p>
+    <p>再生のあいだは、下の欄で操作する。「⏮ 最初から」、「⏸ 止める」と「▶ 再生」（スペース。一時停止と再開）、「1 手 ▶」（→ キー。止めて 1 手ずつ進める）、速さの ×1・×4・×8・×16・×32・×64（数が大きいほど速い）、「大きく見せる」（H）、「隠す」（C）、「やめる」（Esc）がある。欄には、何手目か・第何ターンかも出る。地図は、ふだんと同じにドラッグで動かし、ホイールや ＋ − キーで拡大・縮小できる。</p>
+    <p>「隠す」（C キー）を押すと、下の欄と右下の拡大のボタンが消え、下のまん中に小さな「▲ 録画」だけが残る。これを押すか、もう一度 C キーで欄がもどる。右の欄の「操作」は、見出しの「隠す」でたためる（「出す」でもどる。次の再生でも同じになる）。</p>
+    <p>「大きく見せる」（H キー）は、右の欄（全体図・説明・操作・記録）と上の欄のボタンを隠して、地図を広げる。上にはターン・手番・地図の名前だけが残る。この表示では、マウスを 2〜3 秒動かさないと、下の欄・右下のボタン・マウスの矢印も消える（動かすとまた出る）。Esc で大きい表示をやめ、もう一度 Esc で再生をやめてタイトルにもどる。</p>
+    <p>YouTube などに上げる動画を録るときは、「大きく見せる」（H）と「隠す」（C）で、地図だけが見えるようにするとよい。ブラウザを全画面（F11）にすると、地図はもっと大きくなる。速さはキーでは変えられないので、欄を隠す前に選んでおく。始めから録るときは、「⏮ 最初から」のすぐあとにスペースで止め、見え方を整えて録りはじめてから、スペースで再生する。</p>
+    <h3>利用状況の計測</h3>
+    <p>このゲームは、利用状況を知るために GoatCounter を使っています。Cookie は使わず、IP アドレスは保存しません。記録するのは、ブラウザの種類・OS・国や地域・言語・画面の幅・どのページから来たかと、ページを開いた回数、ゲームを始めた回数と勝負がついた回数（地図ごと）、「制作記と応援」のリンクを押した回数です。戦績・録画・続きからの保存は送りません。</p>
+    <div class="row"><button id="help-close" class="primary">閉じる</button></div>
+  </div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/mapid.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/replay.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/records.js"></script>
+<script src="js/endroll-text.js"></script>
+<script src="js/endroll.js"></script>
+<script src="js/ui.js"></script>
+ <script data-goatcounter="https://unko02.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script> 
+</body>
+</html>
