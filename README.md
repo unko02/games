@@ -8,3 +8,4 @@
 - 一人麻雀: `hitori-mahjong/`
 - ひとつ余るタイル: `tile-puzzle/`
 - 星屑の航路: `hoshikuzu-no-kouro/`
+- 六角戦線: `rokkaku-sensen/`
