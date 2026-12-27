@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>将棋</title>
-<meta name="claude:search" content="スマホのブラウザで遊べる本将棋の盤。駒をタップして動かし、CPU（3段階の強さ）や二人で対局できる。成り、持ち駒、二歩や打ち歩詰めの禁止、詰みと千日手の判定、待った、棋譜表示つき。木目の盤に朱色の差し色。">
+<meta name="claude:search" content="スマホのブラウザで遊べる本将棋の盤。駒をタップして動かし、CPU（3段階の強さ）や二人で対局できるほか、部屋番号を使って離れた相手とのリモート対戦もできる。指し手は中継を通して相手に届く。練習用にCPU相手の模擬対戦もある。成り、持ち駒、二歩や打ち歩詰めの禁止、詰みと千日手の判定、棋譜表示つき。木目の盤に朱色の差し色。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
@@ -86,6 +86,20 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
 .pick .pc{width:56px;height:64px;font-size:34px}
 .pick small{font-weight:700;color:#2b1d10}
 #over p{text-align:center;margin:0 0 14px}
+#netCard select{font:inherit;font-size:16px;min-height:44px;padding:0 8px;border-radius:8px;border:1px solid var(--edge);background:var(--bg);color:var(--ink);width:100%}
+#netCard input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--edge);background:var(--bg);color:var(--ink);width:100%}
+#netRoom{text-transform:uppercase;letter-spacing:.2em;font-weight:700}
+.row{display:flex;gap:6px}.row input{flex:1}
+#netCard details{margin-top:14px;font-size:14px}
+#netCard summary{cursor:pointer;color:var(--sub);min-height:32px}
+.cfg{display:grid;gap:6px;margin-top:6px}.cfg label{font-size:13px;color:var(--sub);display:grid;gap:2px}
+.diag{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:8px;margin:8px 0 0;overflow-wrap:anywhere}
+.err{color:var(--lac);font-size:14px;margin:8px 0 0;font-weight:700}.err:empty{display:none}
+#netRoomBox{text-align:center;background:var(--bg);border:1px dashed var(--edge);border-radius:10px;padding:10px;margin-bottom:10px}
+#netRoomCode{font:800 40px/1.1 "Zen Kaku Gothic New",system-ui,sans-serif;letter-spacing:.25em;color:var(--lac)}
+#netRoomLbl,#netKind,#netSideTxt{font-size:13px;color:var(--sub)}
+#netState{font-weight:700;font-size:17px;margin:6px 0 2px}
+#netDetail{margin:0 0 10px}
 @media(prefers-reduced-motion:no-preference){.c{transition:background .12s}}
 </style>
 </head>
@@ -127,6 +141,46 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
       <button class="btn main" id="newGame">この設定で始める</button>
       <p class="note">待ったは、CPU戦では自分の手まで戻します。対局は自動で保存され、ページを開き直すと続きから指せます。</p>
     </div>
+    <div class="card" id="netCard">
+      <h2>リモート対戦</h2>
+      <div id="netIdle">
+        <p class="note" style="margin:0 0 10px">部屋番号を使って、離れた相手と指します。指し手は中継を通して1秒ほどで届きます。</p>
+        <div class="lbl">部屋をつくる（あなたの手番）</div>
+        <div class="seg" id="netSideSeg"><button data-v="0">先手</button><button data-v="1">後手</button><button data-v="rand">おまかせ</button></div>
+        <button class="btn main" id="netHost">部屋をつくる</button>
+        <div class="lbl" style="margin-top:14px">部屋に入る</div>
+        <div class="row"><input id="netRoom" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="部屋番号" aria-label="部屋番号"><button class="btn" id="netJoin">入る</button></div>
+        <div class="lbl" style="margin-top:14px">練習</div>
+        <button class="btn" id="netPractice">通信の練習（相手はCPU）</button>
+        <p class="err" id="netIdleErr"></p>
+        <details>
+          <summary>接続設定</summary>
+          <div class="cfg">
+            <label>中継（game-relay）のURL<input id="cfg_server" autocomplete="off" spellcheck="false"></label>
+            <div class="ctl"><button class="btn" id="netCfgSave">保存</button><button class="btn" id="netCfgReset">初期値に戻す</button></div>
+            <p class="note" id="netCfgMsg"></p>
+            <button class="btn" id="netDiag">接続を診断</button>
+            <pre class="diag" id="netDiagOut" hidden></pre>
+          </div>
+        </details>
+      </div>
+      <div id="netLive" hidden>
+        <div id="netRoomBox"><div id="netRoomLbl"></div><div id="netRoomCode"></div></div>
+        <div id="netKind"></div><div id="netSideTxt"></div>
+        <p id="netState"></p>
+        <p class="note" id="netDetail"></p>
+        <p class="err" id="netErr"></p>
+        <div class="ctl">
+          <button class="btn" id="netCheck">今すぐ確認</button>
+          <button class="btn" id="netCopy">部屋番号をコピー</button>
+          <button class="btn" id="netCancelResign">投了の予約を取り消す</button>
+          <button class="btn" id="netQuit">やめる</button>
+          <button class="btn main" id="netDone">最初の画面へ</button>
+          <button class="btn" id="netDiag2">接続を診断</button>
+        </div>
+        <pre class="diag" id="netDiagOut2" hidden></pre>
+      </div>
+    </div>
     <div class="card">
       <h2>棋譜</h2>
       <ol id="kif"></ol>
@@ -136,6 +190,8 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
 <dialog id="promo"><h3>成りますか？</h3><div class="pick"><button id="pYes"></button><button id="pNo"></button></div></dialog>
 <dialog id="over"><h3 id="overT"></h3><p id="overP"></p><div class="pick"><button class="btn main" id="overOk" style="width:auto;height:44px;background:var(--lac);color:#fff">閉じる</button></div></dialog>
 <script src="engine.js"></script>
+<script src="relay.js"></script>
+<script src="net.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
