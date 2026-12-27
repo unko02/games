@@ -85,7 +85,7 @@ button:disabled{cursor:default}
 .bar .chip{background:#221f55}
 .pill{height:44px;padding:0 14px;border-radius:12px;background:#221f55;font-weight:700;font-size:14px}
 /* map */
-#routeWrap{width:100%;padding:14px 16px 24px;position:relative}
+#routeWrap{width:100%;padding:14px 16px 24px;position:relative;isolation:isolate}
 #home{display:flex;align-items:center;gap:10px;margin:0 0 6px 4px;color:var(--mute);font-size:13px}
 #home b{color:var(--ink);font-size:15px}
 .node{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;padding:8px 0}
@@ -100,7 +100,7 @@ button:disabled{cursor:default}
 .node .st{color:var(--gold);letter-spacing:1px}
 .node .st i{font-style:normal;color:#ff9bbd}
 .node.sel .nm{color:var(--mint)}
-#sheet{position:sticky;bottom:0;width:100%;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#151339f5;border-top:1px solid var(--line);margin-top:auto}
+#sheet{position:sticky;bottom:0;z-index:3;width:100%;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#151339f5;border-top:1px solid var(--line);margin-top:auto}
 #sheet h3{margin:0;font-size:19px;font-weight:900}
 #sheet p{margin:4px 0 0;font-size:13px;color:var(--mute)}
 #sheet .row{display:flex;gap:8px}
