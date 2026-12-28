@@ -100,6 +100,14 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
 #netRoomLbl,#netKind,#netSideTxt{font-size:13px;color:var(--sub)}
 #netState{font-weight:700;font-size:17px;margin:6px 0 2px}
 #netDetail{margin:0 0 10px}
+#netComment{margin:6px 0 0}
+#lobbyList{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+#lobbyList li{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:6px 8px}
+#lobbyList .lobbyTxt{flex:1;min-width:0}
+#lobbyList .lobbyCmt{font-weight:700;overflow-wrap:anywhere}
+#lobbyList .lobbySub{font-size:13px;color:var(--sub)}
+#lobbyList .btn{flex:none;min-width:72px}
+#lobbyMsg:empty{display:none}
 @media(prefers-reduced-motion:no-preference){.c{transition:background .12s}}
 </style>
 </head>
@@ -147,8 +155,15 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
         <p class="note" style="margin:0 0 10px">部屋番号を使って、離れた相手と指します。指し手は中継を通して1秒ほどで届きます。</p>
         <div class="lbl">部屋をつくる（あなたの手番）</div>
         <div class="seg" id="netSideSeg"><button data-v="0">先手</button><button data-v="1">後手</button><button data-v="rand">おまかせ</button></div>
+        <input id="netComment" class="cmt" autocomplete="off" maxlength="30" placeholder="ひとこと（任意・30文字まで）" aria-label="部屋のひとことコメント">
         <button class="btn main" id="netHost">部屋をつくる</button>
-        <div class="lbl" style="margin-top:14px">部屋に入る</div>
+        <div id="lobbyBox">
+          <div class="lbl" style="margin-top:14px">相手を待っている部屋</div>
+          <ul id="lobbyList"></ul>
+          <p class="note" id="lobbyMsg"></p>
+          <button class="btn" id="lobbyRefresh">一覧を更新</button>
+        </div>
+        <div class="lbl" style="margin-top:14px">部屋番号で入る</div>
         <div class="row"><input id="netRoom" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="部屋番号" aria-label="部屋番号"><button class="btn" id="netJoin">入る</button></div>
         <div class="lbl" style="margin-top:14px">練習</div>
         <button class="btn" id="netPractice">通信の練習（相手はCPU）</button>
