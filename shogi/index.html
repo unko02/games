@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>将棋</title>
-<meta name="claude:search" content="スマホのブラウザで遊べる本将棋の盤。駒をタップして動かし、CPU（3段階の強さ）や二人で対局できるほか、部屋番号を使って離れた相手とのリモート対戦もできる。指し手は中継を通して相手に届く。練習用にCPU相手の模擬対戦もある。成り、持ち駒、二歩や打ち歩詰めの禁止、詰みと千日手の判定、棋譜表示つき。木目の盤に朱色の差し色。">
+<meta name="claude:search" content="スマホのブラウザで遊べる本将棋の盤。駒をタップして動かし、CPU（3段階の強さ）や二人で対局できるほか、部屋番号を使って離れた相手とのリモート対戦もできる。指し手は中継を通して相手に届き、相手を待っている部屋の一覧から入ることもできる。成り、持ち駒、二歩や打ち歩詰めの禁止、詰みと千日手の判定、棋譜表示つき。木目の盤に朱色の差し色。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
@@ -165,8 +165,6 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
         </div>
         <div class="lbl" style="margin-top:14px">部屋番号で入る</div>
         <div class="row"><input id="netRoom" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="部屋番号" aria-label="部屋番号"><button class="btn" id="netJoin">入る</button></div>
-        <div class="lbl" style="margin-top:14px">練習</div>
-        <button class="btn" id="netPractice">通信の練習（相手はCPU）</button>
         <p class="err" id="netIdleErr"></p>
         <details>
           <summary>接続設定</summary>
