@@ -119,10 +119,10 @@
   #changelog-body ul { margin: 0; padding-left: 20px; line-height: 1.7; }
   #btn-full-title { display: none; position: fixed; top: 12px; right: 12px; width: 42px; height: 38px; background: rgba(29, 37, 51, .7); }
   .overlay.main #btn-full-title { display: block; }
+  .overlay.main:not(.low) { padding-top: 58px; } .overlay.main:not(.low) .dialog { max-height: calc(100% - 8px); }
   @media (max-width: 600px) {
     .overlay.main.low #btn-sound-title, .overlay.main.low #btn-full-title, .overlay.main.low #btn-log-title { top: calc(12vh + 8px); }
     html[lang="en"] .overlay.main.low :is(#btn-sound-title, #btn-full-title, #btn-log-title) { top: calc(20.5vh + 10px); } 
-    .overlay.main:not(.low) { padding-top: 58px; } .overlay.main:not(.low) .dialog { max-height: calc(100% - 8px); }
     .ctrl-row.choice button { flex: 1; min-width: 0; }
     #setup-maps { grid-template-columns: minmax(0, 1fr); }
   }
