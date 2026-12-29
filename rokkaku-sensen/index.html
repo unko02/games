@@ -121,6 +121,7 @@
   .overlay.main #btn-full-title { display: block; }
   @media (max-width: 600px) {
     .overlay.main.low #btn-sound-title, .overlay.main.low #btn-full-title, .overlay.main.low #btn-log-title { top: calc(12vh + 8px); }
+    html[lang="en"] .overlay.main.low :is(#btn-sound-title, #btn-full-title, #btn-log-title) { top: calc(20.5vh + 10px); } 
     .overlay.main:not(.low) { padding-top: 58px; } .overlay.main:not(.low) .dialog { max-height: calc(100% - 8px); }
     .ctrl-row.choice button { flex: 1; min-width: 0; }
     #setup-maps { grid-template-columns: minmax(0, 1fr); }
@@ -193,7 +194,7 @@
   #battle .result { text-align: center; margin-top: 8px; min-height: 22px; font-size: 14px; }
   #battle .row { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
   #battle select { font: inherit; font-size: 13px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
-  @media (max-width: 920px) { main { flex-direction: column; } #mapcol { width: 100%; } aside { flex-basis: auto; width: 100%; overflow-y: visible; scrollbar-gutter: auto; } #mapwrap { max-height: 70vh; }
+  @media (max-width: 600px), (max-width: 920px) and (min-height: 501px) { main { flex-direction: column; } #mapcol { width: 100%; } aside { flex-basis: auto; width: 100%; overflow-y: visible; scrollbar-gutter: auto; } #mapwrap { max-height: 70vh; }
     html { scrollbar-gutter: stable; }  }
   #btn-sound { min-width: 38px; }
   #sound-panel { position: fixed; top: 48px; right: 12px; z-index: 30; width: 260px; padding: 10px 12px; border-radius: 8px;
@@ -236,22 +237,82 @@
   #actions h2.fold-h button { margin-left: auto; padding: 1px 8px; font-size: 12px; letter-spacing: 0; }
   #actions.fold { padding-top: 6px; padding-bottom: 6px; }
   #actions.fold h2 { margin: 0; }
+  .langlink { align-self: center; font-size: 13px; color: var(--text); text-decoration: underline; padding: 4px 6px; }
+  html:lang(en), html:lang(en) body { font-family: system-ui, "Segoe UI", Roboto, sans-serif; }
+  html:lang(en) header { gap: 5px 10px; }
+  html:lang(en) header h1 { letter-spacing: 1px; }
+  html:lang(en) header button { font-size: 13px; padding: 5px 9px; }
+  html:lang(en) aside h2 { letter-spacing: 1px; }
+  html:lang(en) #banner { letter-spacing: 1px; }
+  html:lang(en) #sound-panel .sp-name { width: 52px; }
+  html:lang(en) table.list th { white-space: normal; }
+  html:lang(en) #endroll h1 { letter-spacing: 4px; }
+  html:lang(en) #ov-over h2 { letter-spacing: 3px; }
+  @media (max-width: 600px) {
+    html:lang(en) .dialog { padding: 14px 14px; }
+    html:lang(en) #ov-title button, html:lang(en) #ov-title .linkbtn { font-size: 13px; padding: 5px 9px; }
+    html:lang(en) table.list, html:lang(en) table.rec { font-size: 12px; }
+    html:lang(en) table.list th, html:lang(en) table.list td, html:lang(en) table.rec th, html:lang(en) table.rec td { padding: 3px 3px; }
+    html:lang(en) #banner { font-size: 20px; padding: 10px 20px; }
+    html:lang(en) #endroll h1 { font-size: 38px; }
+    html:lang(en) #battle table { font-size: 12px; }
+    html:lang(en) #spec-body th:last-child, html:lang(en) #spec-body td:last-child { min-width: 230px; } 
+    html:lang(en) #setup-sides button { min-width: 0; padding: 5px 10px; } 
+    html:lang(en) .stat { font-size: 12px; }
+  }
+  @media (min-width: 601px) and (max-height: 500px) {
+    main { gap: 6px; padding: 6px; }
+    aside { flex-basis: 230px; gap: 6px; }
+    aside section { padding: 8px 10px; }
+    header .spacer { display: none; }
+    #zoom { right: 6px; bottom: 6px; opacity: .8; }
+  }
+  #btn-more { display: none; }
+  @media (max-width: 600px), (max-height: 500px) {
+    header, html:lang(en) header { gap: 4px; padding: 4px 6px; }
+    header h1 { display: none; }
+    header .stat, html:lang(en) header .stat { display: grid; grid-template-columns: auto auto; column-gap: 2px; align-items: baseline; font-size: 10px; line-height: 1.2; }
+    header .stat > span { grid-column: 1 / -1; }
+    header .stat b { font-size: 13px; margin: 0; }
+    header button, html:lang(en) header button { font-size: 12px; padding: 3px 7px; min-height: 32px; min-width: 32px; }
+    header .chk { min-height: 32px; font-size: 12px; }
+    body:not(.more) header :is(.chk, #btn-list, #btn-spec, #btn-rates, #btn-stats) { display: none; }
+    body:not(.recview) #btn-more { display: inline-block; }
+    body.more #btn-more { border-color: var(--accent); color: var(--accent); }
+    #zoom { gap: 4px; }
+    #zoom button { min-width: 40px; min-height: 32px; }
+    #zoom #mini-btn, #zoom #zoom-pct { display: none; }
+    body.more #zoom #mini-btn { display: inline-block; } 
+    #actions { order: 1; }
+    #info { order: 2; min-height: 0; }
+    #mini-box { order: 3; }
+    #log { order: 4; }
+  }
+  @media (max-width: 600px) {
+    header .spacer { flex-basis: 100%; height: 0; }
+    main { padding: 6px; }
+    #zoom { position: static; justify-content: flex-end; margin-top: 4px; }
+    #actions { display: flex; flex-direction: column; }
+    #actions h2 { display: none; }
+    #actions .row { order: -1; margin: 0 0 6px; }
+    #actions .row button { min-height: 36px; }
+  }
 </style>
 </head>
 <body>
 <header>
   <h1>六角戦線</h1>
-  <span class="stat keep">ターン <b id="turn">-</b></span>
-  <span class="stat keep">手番 <b id="side">-</b></span>
+  <span class="stat keep"><span>ターン</span> <b id="turn">-</b></span>
+  <span class="stat keep"><span>手番</span> <b id="side">-</b></span>
   <span class="stat keep" id="hd-map" hidden></span>
-  <span class="stat">軍事予算 <b id="funds">-</b> <small id="income"></small></span>
-  <span class="stat">相場 <b id="market">-</b></span>
-  <span class="stat">都市 <b id="cities">-</b></span>
-  <span class="stat">空港 <b id="airports">-</b></span>
-  <span class="stat">部隊 <b id="units">-</b></span>
+  <span class="stat"><span>軍事予算</span> <b id="funds">-</b> <small id="income"></small></span>
+  <span class="stat"><span>相場</span> <b id="market">-</b></span>
+  <span class="stat"><span>都市</span> <b id="cities">-</b></span>
+  <span class="stat"><span>空港</span> <b id="airports">-</b></span>
+  <span class="stat"><span>部隊</span> <b id="units">-</b></span>
   <span class="spacer"></span>
-  <label class="chk"><input type="checkbox" id="fast"> CPU を速く</label>
-  <label class="chk"><input type="checkbox" id="show-battle" checked> 戦闘画面</label>
+  <label class="chk"><input type="checkbox" id="fast"> <span>CPU を速く</span></label>
+  <label class="chk"><input type="checkbox" id="show-battle" checked> <span>戦闘画面</span></label>
   <button id="btn-list">部隊表</button>
   <button id="btn-spec">性能表</button>
   <button id="btn-rates">攻撃率</button>
@@ -261,6 +322,7 @@
   <button id="btn-sound" title="音の設定（BGM・効果音の音量と消音）">🔊</button>
   <button id="btn-full" class="fs-btn" title="全画面にする"><svg class="fs-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="fs-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
   <button id="btn-menu">メニュー</button>
+  <button id="btn-more" title="ほかのボタンを出す・隠す">⋯</button>
 </header>
 <main>
   <div id="mapcol">
@@ -270,7 +332,7 @@
     <div id="zoom"><button id="mini-btn" title="全体図（縮小マップ）を出す・隠す（M キー）">全体図</button><button id="zoom-fit" title="地図の全体が入る大きさにする">全体</button><button id="zoom-out" title="小さく（−キー・ホイールを手前に）">−</button><button id="zoom-pct" title="100% にもどす（0 キー）">100%</button><button id="zoom-in" title="大きく（＋キー・ホイールを奥に）">＋</button></div>
   </div>
   <aside>
-    <section id="mini-box"><h2>全体図 <span class="muted">クリックかドラッグでそこを見る</span><button id="mini-hide" class="small" title="全体図を隠す（M キー）">隠す</button></h2><canvas id="mini" width="276" height="180"></canvas></section>
+    <section id="mini-box"><h2><span>全体図</span> <span class="muted">クリックかドラッグでそこを見る</span><button id="mini-hide" class="small" title="全体図を隠す（M キー）">隠す</button></h2><canvas id="mini" width="276" height="180"></canvas></section>
     <section id="info"></section>
     <section id="actions"></section>
     <section id="log"><h2>記録</h2><div id="log-body"></div></section>
@@ -290,8 +352,8 @@
 </div>
 <button id="rp-show" hidden title="録画の欄を出す（C キー）">▲ 録画</button>
 <div id="sound-panel" hidden>
-  <div class="sp-title">音の設定 <span class="muted">（次に開いたときも同じ）</span></div>
-  <label class="sp-row"><input type="checkbox" id="snd-mute"> 消音（音をすべて消す）</label>
+  <div class="sp-title"><span>音の設定</span> <span class="muted">（次に開いたときも同じ）</span></div>
+  <label class="sp-row"><input type="checkbox" id="snd-mute"> <span>消音（音をすべて消す）</span></label>
   <label class="sp-row"><span class="sp-name">BGM</span><input type="range" id="snd-music" min="0" max="100" step="5"><output id="snd-music-v">70</output></label>
   <label class="sp-row"><span class="sp-name">効果音</span><input type="range" id="snd-sfx" min="0" max="100" step="5"><output id="snd-sfx-v">80</output></label>
   <p class="muted sp-note">音は最初のクリックかキーのあとに鳴り始める。別のタブに移ると止まる。</p>
@@ -320,14 +382,14 @@
       <button id="btn-replay" title="書き出した録画（JSON）を読みこんで、自動で再生する">録画を見る</button>
       <button id="btn-endroll" title="作り付けの地図をすべてクリアすると見られる" hidden>エンドロール</button>
       <input type="file" id="replay-file" accept=".json,application/json" hidden>
-       <a class="linkbtn" id="link-note" href="https://note.com/pokapokado" target="_blank" rel="noopener" data-goatcounter-click="rokkaku-sensen/note" data-goatcounter-title="note のリンク">制作記と応援（note）</a>
-      <a class="linkbtn" id="link-support" href="https://note.com/pokapokado/n/na037c166bb7f" target="_blank" rel="noopener" data-goatcounter-click="rokkaku-sensen/support" data-goatcounter-title="サポートのリンク">サポート・よくある質問（note）</a> 
+       <a class="linkbtn" id="link-note" href="https://note.com/pokapokado" target="_blank" rel="noopener" data-goatcounter-click="rokkaku-sensen/note" data-goatcounter-title="note のリンク">制作記と応援（note）</a> 
+       <a class="linkbtn" id="link-support" href="https://note.com/pokapokado/n/na037c166bb7f" target="_blank" rel="noopener" data-goatcounter-click="rokkaku-sensen/support" data-goatcounter-title="サポートのリンク">サポート・よくある質問（note）</a> 
       <span class="notice" id="title-note" style="flex-basis:100%;color:var(--accent)"></span>
     </div>
   </div>
   <div class="dialog" id="ov-setup">
     <h2>新しいゲーム</h2>
-    <div class="muted">地図　<span style="font-size:12px">勲章は CPU に勝った国の色。大きいほど強い CPU に勝った印です。</span></div>
+    <div class="muted"><span>地図</span>　<span style="font-size:12px">勲章は CPU に勝った国の色。大きいほど強い CPU に勝った印です。</span></div>
     <div class="maps" id="setup-maps"></div>
     <div class="row maps-row">
       <button id="setup-import" class="small" title="別売りの地図のファイル（.rokkaku.json）を選んで一覧に足す。足した地図は、次に開いたときも一覧に残る">地図を読み込む</button>
@@ -366,7 +428,7 @@
     <div class="row"><button class="primary close">閉じる</button></div>
   </div>
   <div class="dialog wide" id="ov-stats">
-    <h2>成績表 <span class="muted" style="font-size:13px">各軍を比べる。記録のない古い保存の続きでは、記録はこの版から数えはじめる。</span></h2>
+    <h2><span>成績表</span> <span class="muted" style="font-size:13px">各軍を比べる。記録のない古い保存の続きでは、記録はこの版から数えはじめる。</span></h2>
     <div id="stats-table" style="overflow:auto"></div>
     <div class="row" id="stats-metrics" style="margin-top:12px"></div>
     <div id="stats-legend"></div>
@@ -389,7 +451,7 @@
     <div class="row" style="justify-content:center"><button id="over-stats">成績表を見る</button><button id="over-replay" title="この局の手順を JSON に書き出す（タイトルの「録画を見る」で再生できる）">録画を書き出す</button><button id="over-again" hidden>もう一度見る</button><button id="over-ok" class="primary">タイトルへ</button></div>
   </div>
   <div class="dialog wide" id="ov-records">
-    <h2>戦績 <span class="muted" style="font-size:13px">地図 ID・国・難しさごとの、戦った回数と最短で勝ったターン</span></h2>
+    <h2><span>戦績</span> <span class="muted" style="font-size:13px">地図 ID・国・難しさごとの、戦った回数と最短で勝ったターン</span></h2>
     <div id="records-body"></div>
     <p class="muted" id="records-note" style="font-size:12.5px;margin:10px 0 0"></p>
     <div class="row">
@@ -458,6 +520,9 @@
   </div>
 </div>
 <script src="js/config.js"></script>
+<script src="js/lang.js"></script>
+<script src="js/lang-ja.js"></script>
+<script src="js/lang-en.js"></script>
 <script src="js/mapid.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/replay.js"></script>
