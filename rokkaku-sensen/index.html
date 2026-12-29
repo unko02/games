@@ -194,6 +194,26 @@
   #battle .result { text-align: center; margin-top: 8px; min-height: 22px; font-size: 14px; }
   #battle .row { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
   #battle select { font: inherit; font-size: 13px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
+  @media (max-width: 600px), (max-height: 500px) {
+    #battle { top: 50%; transform: translate(-50%, -50%); padding: 6px 8px; max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); overflow: auto; }
+    #battle h3 { margin: 0 0 4px; }
+    #battle .sides { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+    #battle .side { padding: 4px 8px; }
+    #battle .side .title { margin-bottom: 0; }
+    #battle .machines { grid-template-columns: repeat(10, minmax(0, 24px)); gap: 2px; margin: 3px 0; min-height: 0; }
+    #battle .machines canvas { width: 100%; height: auto; }
+    #battle tbody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; }
+    #battle tr { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    #battle tr:first-child { grid-column: 1 / -1; }
+    #battle td.v { min-width: 0; }
+    #battle select { max-width: 100%; min-height: 30px; }
+    #battle .result { margin-top: 4px; min-height: 20px; font-size: 13px; }
+    #battle .row { margin-top: 4px; }
+    #battle .row button { min-height: 36px; min-width: 110px; }
+  }
+  @media (max-width: 600px) {
+    #battle .sides { grid-template-columns: minmax(0, 1fr); }
+  }
   @media (max-width: 600px), (max-width: 920px) and (min-height: 501px) { main { flex-direction: column; } #mapcol { width: 100%; } aside { flex-basis: auto; width: 100%; overflow-y: visible; scrollbar-gutter: auto; } #mapwrap { max-height: 70vh; }
     html { scrollbar-gutter: stable; }  }
   #btn-sound { min-width: 38px; }
