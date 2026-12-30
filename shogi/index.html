@@ -25,13 +25,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Kaku Goth
 button{font:inherit;color:inherit}
 header{background:var(--lac);color:#fff6ea;padding:10px 16px;display:flex;align-items:center;gap:12px}
 header h1{margin:0;font:800 26px/1.05 "Shippori Mincho B1",serif;letter-spacing:.08em}
-header p{margin:0;font-size:13px;opacity:.85}
+header p{margin:0;font-size:14px;opacity:.92;font-weight:700}
 main{max-width:1100px;margin:0 auto;padding:10px 8px 28px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){main{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start;padding-top:18px}}
 #play{display:grid;gap:6px;justify-items:center}
 .hand{width:100%;max-width:min(560px,74vh);display:flex;align-items:center;gap:6px;min-height:54px;padding:4px 6px;background:var(--panel);border:1px solid var(--edge);border-radius:8px}
-.hand .who{font-size:13px;color:var(--sub);flex:none;width:3.2em;line-height:1.2}
-.hand .who b{display:block;font-size:15px;color:var(--ink)}
+.hand .who{font-size:13px;color:var(--sub);flex:none;min-width:4.2em;max-width:7.5em;line-height:1.25}
+.hand .who b{display:block;font-size:15px;color:var(--ink);white-space:nowrap}
+.hand .who .clk{display:block;margin-left:0;white-space:nowrap}
 .hand.turn{outline:2px solid var(--lac);outline-offset:-1px}
 .hp{display:flex;flex-wrap:wrap;gap:4px}
 .hp button{position:relative;width:44px;height:46px;border:0;background:none;padding:0;cursor:pointer;border-radius:6px}
@@ -62,7 +63,7 @@ main{max-width:1100px;margin:0 auto;padding:10px 8px 28px;display:grid;gap:14px;
 #msg.end{color:var(--lac)}
 #sub{font-size:13px;color:var(--sub)}
 .ctl{display:flex;gap:6px;flex-wrap:wrap}
-.btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--edge);background:var(--panel);cursor:pointer;font-weight:700}
+.btn{white-space:nowrap;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--edge);background:var(--panel);cursor:pointer;font-weight:700}
 .btn.main{background:var(--lac);color:#fff;border-color:var(--lac)}
 .btn:disabled{opacity:.45;cursor:default}
 button:focus-visible{outline:3px solid var(--lac);outline-offset:2px}
@@ -70,11 +71,11 @@ aside{display:grid;gap:14px}
 .card{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:14px}
 .card h2{margin:0 0 10px;font:800 18px/1.2 "Shippori Mincho B1",serif}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.seg button{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--edge);background:var(--bg);cursor:pointer}
+.seg button{white-space:nowrap;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--edge);background:var(--bg);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 .lbl{font-size:13px;color:var(--sub);margin:4px 0}
-#kif{max-height:240px;overflow:auto;margin:0;padding:0;list-style:none;font-size:15px;columns:2;column-gap:16px}
-#kif li{break-inside:avoid;padding:2px 0;border-bottom:1px dashed var(--edge)}
+#kif{max-height:240px;overflow:auto;margin:0;padding:0;list-style:none;font-size:15px;columns:10em 2;column-gap:16px}
+#kif li{break-inside:avoid;padding:2px 0;border-bottom:1px dashed var(--edge);white-space:nowrap}
 #kif li span{display:inline-block;width:2.4em;color:var(--sub);font-size:12px}
 #kif:empty::before{content:"まだ指していません";color:var(--sub);font-size:14px}
 .note{font-size:13px;color:var(--sub);margin:8px 0 0}
@@ -90,8 +91,15 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
 #netCard input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--edge);background:var(--bg);color:var(--ink);width:100%}
 #netRoom{text-transform:uppercase;letter-spacing:.2em;font-weight:700}
 .row{display:flex;gap:6px}.row input{flex:1}
-#netCard details{margin-top:14px;font-size:14px}
-#netCard summary{cursor:pointer;color:var(--sub);min-height:32px}
+#netCard details.cfgbox{margin-top:14px;font-size:14px}
+#netCard .cfgbox summary{cursor:pointer;color:var(--sub);min-height:32px}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"▾";color:var(--sub);font-size:18px}
+.fold:not([open])>summary::after{content:"▸"}
+.fold>summary h2{margin:0}
+.fold[open]>summary{margin-bottom:10px}
+.rules{margin:0 0 10px}.rules a{color:var(--lac);font-weight:700}
 .cfg{display:grid;gap:6px;margin-top:6px}.cfg label{font-size:13px;color:var(--sub);display:grid;gap:2px}
 .diag{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:8px;margin:8px 0 0;overflow-wrap:anywhere}
 .err{color:var(--lac);font-size:14px;margin:8px 0 0;font-weight:700}.err:empty{display:none}
@@ -126,7 +134,7 @@ body:has(#netLive:not([hidden])) #corner{display:none}
 </style>
 </head>
 <body>
-<header><h1>将棋</h1><p>駒をタップして、行き先をタップ</p></header>
+<header><h1>将棋</h1><p id="status" aria-live="polite">新しい対局またはリモート対戦を始めましょう</p></header>
 <main>
   <section id="play">
     <div class="hand" id="handTop"></div>
@@ -148,7 +156,7 @@ body:has(#netLive:not([hidden])) #corner{display:none}
   </section>
   <aside>
     <div class="card">
-      <h2>新しい対局</h2>
+      <details class="fold" id="foldNew" open><summary><h2>対局を始める</h2></summary>
       <div class="lbl">対局相手</div>
       <div class="seg" id="modeSeg">
         <button data-v="cpu0">CPUと（あなたが先手）</button>
@@ -163,9 +171,11 @@ body:has(#netLive:not([hidden])) #corner{display:none}
       </div>
       <button class="btn main" id="newGame">この設定で始める</button>
       <p class="note">待ったは、CPU戦では自分の手まで戻します。対局は自動で保存され、ページを開き直すと続きから指せます。</p>
+      </details>
     </div>
     <div class="card" id="netCard">
-      <h2>リモート対戦</h2>
+      <details class="fold" id="foldNet" open><summary><h2>リモート対戦を始める</h2></summary>
+      <p class="note rules"><a href="rules.html" target="_blank" rel="noopener" id="rulesLink">リモート対戦のルール</a>（別のタブで開きます）</p>
       <div id="netIdle">
         <p class="note" style="margin:0 0 10px">部屋番号を使って、離れた相手と指します。指し手は中継を通して1秒ほどで届きます。</p>
         <input id="netName" autocomplete="nickname" maxlength="10" placeholder="あなたの名前（任意・10文字まで）" aria-label="あなたの名前">
@@ -183,7 +193,7 @@ body:has(#netLive:not([hidden])) #corner{display:none}
         <div class="lbl" style="margin-top:14px">部屋番号で入る</div>
         <div class="row"><input id="netRoom" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="部屋番号" aria-label="部屋番号"><button class="btn" id="netJoin">入る</button></div>
         <p class="err" id="netIdleErr"></p>
-        <details>
+        <details class="cfgbox">
           <summary>接続設定</summary>
           <div class="cfg">
             <label class="chk"><input type="checkbox" id="cfg_notify"> 相手が指したときなどに音と振動で知らせる</label>
@@ -220,12 +230,14 @@ body:has(#netLive:not([hidden])) #corner{display:none}
         </div>
         <pre class="diag" id="netDiagOut2" hidden></pre>
       </div>
+      </details>
     </div>
     <div class="card">
-      <h2>棋譜</h2>
+      <details class="fold" id="foldKif" open><summary><h2>棋譜</h2></summary>
       <ol id="kif"></ol>
       <div class="ctl" style="margin-top:8px"><button class="btn" id="kifCopy">棋譜をコピー（KIF形式）</button></div>
       <p class="note" id="kifMsg"></p>
+      </details>
     </div>
   </aside>
 </main>

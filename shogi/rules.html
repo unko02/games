@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>リモート対戦のルール - 将棋</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4ede0,#16110d);--ink:light-dark(#241a12,#efe4d2);--sub:light-dark(#6d5a48,#b4a38e);--lac:light-dark(#a32a1f,#c8402f);--panel:light-dark(#fffaf1,#221a14);--edge:light-dark(#dccbb0,#3a2d22)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+header{background:var(--lac);color:#fff6ea;padding:10px 16px}
+header h1{margin:0;font-size:22px}
+main{max-width:720px;margin:0 auto;padding:12px 14px 40px}
+section{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 14px;margin:12px 0}
+h2{font-size:18px;margin:4px 0 6px}
+ul{margin:0;padding-left:1.3em}
+li{margin:2px 0}
+.note{color:var(--sub);font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>リモート対戦のルール</h1></header>
+<main>
+<p class="note">離れた相手と、部屋番号を使って指す対局のルールです。このページは別のタブで開いています。対局中でも、閉じれば元の画面に戻れます。</p>
+
+<section>
+<h2>部屋をつくる・入る</h2>
+<ul>
+<li>「部屋をつくる」を押すと、6文字の部屋番号が出ます。先手・後手・おまかせ、持ち時間、ひとこと（30文字まで）を選べます。</li>
+<li>相手は「相手を待っている部屋」の一覧から「入る」を押すか、部屋番号を入れて入ります。</li>
+<li>1つの部屋で指せるのは2人です。3人目は入れません。</li>
+<li>30分だれも来ないと「まだ待つ」を聞き、2分答えがなければ募集を取り消します。</li>
+</ul>
+</section>
+
+<section>
+<h2>持ち時間</h2>
+<ul>
+<li>なし／10分＋秒読み30秒／30分＋秒読み30秒／1手30秒／5分切れ負け から、部屋をつくる人が選びます。</li>
+<li>秒読みは、持ち時間を使い切ったあと、1手ごとに使える時間です。</li>
+<li>時間を使い切ると負けです（時間切れ）。時間は中継に手が届いた時刻で数えるので、両方の画面で同じになります。</li>
+</ul>
+</section>
+
+<section>
+<h2>対局中にできること</h2>
+<ul>
+<li><b>投了:</b> 2回押すと投了です。相手の番でもできます。</li>
+<li><b>待った:</b> 相手に申し込み、相手が受けると、申し込んだ側の最後の手まで戻ります。断られたら戻りません。</li>
+<li><b>引き分け:</b> 相手に申し込み、相手が受けると「合意で引き分け」になります。</li>
+<li>申し込んだあとに手が進むと、申し込みは取り消しになります。</li>
+<li><b>定型メッセージ:</b> 「よろしくお願いします」など決まった5つの言葉だけを送れます（3秒に1回まで）。</li>
+<li><b>入玉宣言:</b> 条件を満たすと「入玉宣言」ボタンが出て、宣言すると勝ちになります（下の「入玉宣言の条件」）。</li>
+<li><b>対局をやめる:</b> 2回押すと中断になり、相手にも伝わります。</li>
+</ul>
+</section>
+
+<section>
+<h2>相手がいなくなったとき</h2>
+<ul>
+<li>相手がページを閉じると、すぐ「ページを閉じました」と出ます。接続が切れたときは、約45秒で「つながっていません」と出ます。</li>
+<li>相手が戻れば、同じ局面の続きから指せます。</li>
+<li>相手が3分戻らないと、「待つ」ボタンと残り時間が出ます。30秒たつと、同じ局面のままCPUとの対局に切り替わります。「CPUと続ける」ですぐに切り替えることもできます。</li>
+<li>CPUに切り替えたあとに相手が戻ると、相手の画面には「相手がCPUとの対局に切り替えました」と出ます。</li>
+</ul>
+</section>
+
+<section>
+<h2>勝ち負け</h2>
+<ul>
+<li>詰み、投了、時間切れ、入玉宣言で勝ち負けが決まります。</li>
+<li>同じ局面が4回出ると千日手で引き分けです。王手をかけ続けて千日手になったときは、王手をかけていた側の負けです。</li>
+<li>二歩、打ち歩詰め、行き所のない駒は指せません。</li>
+</ul>
+</section>
+
+<section>
+<h2>入玉宣言の条件（27点法）</h2>
+<ul>
+<li>宣言する側の手番である。</li>
+<li>玉が敵陣（相手側の3段）に入っている。</li>
+<li>王手をかけられていない。</li>
+<li>敵陣にある自分の駒（玉を除く）が10枚以上ある。</li>
+<li>敵陣にある自分の駒と持ち駒の点数が、先手は28点以上、後手は27点以上ある（飛・角・龍・馬は5点、ほかの駒は1点）。</li>
+</ul>
+</section>
+
+<section>
+<h2>対局のあと</h2>
+<ul>
+<li>「もう一局」で、同じ相手と先後を入れ替えて指せます。相手が受けると始まります。</li>
+<li>棋譜は「棋譜をコピー」で KIF 形式でコピーでき、ほかの将棋アプリに貼れます。</li>
+</ul>
+</section>
+
+<section>
+<h2>知らせと名前</h2>
+<ul>
+<li>ページが裏にあるときに相手が指すと、タイトル・振動・音で知らせます。「接続設定」で切れます。</li>
+<li>名前（10文字まで）は相手の画面と一覧に出ます。入れなくても指せます。</li>
+</ul>
+</section>
+</main>
+</body>
+</html>
