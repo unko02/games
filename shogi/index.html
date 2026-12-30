@@ -119,6 +119,9 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
 #netAskNote:empty{display:none}
 #kifMsg:empty{display:none}
 .cfg .chk{display:flex;align-items:center;gap:8px;color:var(--ink)}#netCard .chk input{width:22px;min-height:22px}
+#corner{max-width:1100px;margin:0 auto;padding:0 8px 28px;text-align:center;font-size:14px}
+#corner a{display:inline-block;padding:10px;color:var(--sub);text-underline-offset:3px}
+body:has(#netLive:not([hidden])) #corner{display:none}
 @media(prefers-reduced-motion:no-preference){.c{transition:background .12s}}
 </style>
 </head>
@@ -226,6 +229,7 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
     </div>
   </aside>
 </main>
+<footer id="corner"><a href="https://games.pvn.jp/?ref=shogi">ほかのゲームで遊ぶ（ぽかぽか堂ゲームコーナー）</a></footer>
 <dialog id="promo"><h3>成りますか？</h3><div class="pick"><button id="pYes"></button><button id="pNo"></button></div></dialog>
 <dialog id="over"><h3 id="overT"></h3><p id="overP"></p><div class="pick"><button class="btn main" id="overOk" style="width:auto;height:44px;background:var(--lac);color:#fff">閉じる</button></div></dialog>
 <script src="engine.js"></script>
