@@ -101,6 +101,8 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
 #netState{font-weight:700;font-size:17px;margin:6px 0 2px}
 #netDetail{margin:0 0 10px}
 #netComment{margin:6px 0 0}
+.lbl2{display:grid;gap:2px;font-size:13px;color:var(--sub);margin-bottom:6px}
+.clk{margin-left:6px;font-variant-numeric:tabular-nums;font-weight:700}.clk.low{color:var(--lac)}
 #lobbyList{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
 #lobbyList li{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:6px 8px}
 #lobbyList .lobbyTxt{flex:1;min-width:0}
@@ -108,6 +110,15 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
 #lobbyList .lobbySub{font-size:13px;color:var(--sub)}
 #lobbyList .btn{flex:none;min-width:72px}
 #lobbyMsg:empty{display:none}
+#netAlert{border:2px solid var(--lac);border-radius:10px;padding:8px 10px;margin:8px 0}
+#netAlertTxt{margin:0 0 6px;font-weight:700}
+#notice{margin-top:4px}
+.box{border:1px solid var(--edge);background:var(--bg);border-radius:10px;padding:8px 10px;margin:8px 0}.box p{margin:0 0 6px;font-weight:700}
+#netChat{list-style:none;margin:6px 0;padding:0;font-size:14px}#netChat:empty{display:none}#netChat li{padding:2px 0}
+.say{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.say .btn{min-height:36px;font-size:13px;padding:0 10px;width:auto}
+#netAskNote:empty{display:none}
+#kifMsg:empty{display:none}
+.cfg .chk{display:flex;align-items:center;gap:8px;color:var(--ink)}#netCard .chk input{width:22px;min-height:22px}
 @media(prefers-reduced-motion:no-preference){.c{transition:background .12s}}
 </style>
 </head>
@@ -123,10 +134,11 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
     </div>
     <div class="hand" id="handBot"></div>
     <div id="bar">
-      <div><div id="msg">対局中</div><div id="sub"></div></div>
+      <div><div id="msg">対局中</div><div id="sub"></div><div class="note" id="notice" hidden></div></div>
       <div class="ctl">
         <button class="btn" id="undo">待った</button>
         <button class="btn" id="resign">投了</button>
+        <button class="btn main" id="declare" hidden>入玉宣言</button>
         <button class="btn" id="flip">盤を反転</button>
       </div>
     </div>
@@ -153,8 +165,10 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
       <h2>リモート対戦</h2>
       <div id="netIdle">
         <p class="note" style="margin:0 0 10px">部屋番号を使って、離れた相手と指します。指し手は中継を通して1秒ほどで届きます。</p>
-        <div class="lbl">部屋をつくる（あなたの手番）</div>
+        <input id="netName" autocomplete="nickname" maxlength="10" placeholder="あなたの名前（任意・10文字まで）" aria-label="あなたの名前">
+        <div class="lbl" style="margin-top:14px">部屋をつくる（あなたの手番）</div>
         <div class="seg" id="netSideSeg"><button data-v="0">先手</button><button data-v="1">後手</button><button data-v="rand">おまかせ</button></div>
+        <label class="lbl2">持ち時間<select id="netTc"><option value="none">なし</option><option value="m10b30">10分＋秒読み30秒</option><option value="m30b30">30分＋秒読み30秒</option><option value="b30">1手30秒</option><option value="m5">5分切れ負け</option></select></label>
         <input id="netComment" class="cmt" autocomplete="off" maxlength="30" placeholder="ひとこと（任意・30文字まで）" aria-label="部屋のひとことコメント">
         <button class="btn main" id="netHost">部屋をつくる</button>
         <div id="lobbyBox">
@@ -169,6 +183,7 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
         <details>
           <summary>接続設定</summary>
           <div class="cfg">
+            <label class="chk"><input type="checkbox" id="cfg_notify"> 相手が指したときなどに音と振動で知らせる</label>
             <label>中継（game-relay）のURL<input id="cfg_server" autocomplete="off" spellcheck="false"></label>
             <div class="ctl"><button class="btn" id="netCfgSave">保存</button><button class="btn" id="netCfgReset">初期値に戻す</button></div>
             <p class="note" id="netCfgMsg"></p>
@@ -183,10 +198,19 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
         <p id="netState"></p>
         <p class="note" id="netDetail"></p>
         <p class="err" id="netErr"></p>
+        <div id="netAlert" hidden><p id="netAlertTxt"></p><div class="ctl"><button class="btn main" id="netWait">待つ</button><button class="btn" id="netCpuNow">CPUと続ける</button></div></div>
+        <div class="box" id="netAskBox" hidden><p id="netAskTxt"></p><div class="ctl"><button class="btn main" id="netAskYes">受ける</button><button class="btn" id="netAskNo">断る</button></div></div>
+        <div class="box" id="netAgainBox" hidden><p>相手がもう一局を申し込みました（先後を入れ替えます）。</p><div class="ctl"><button class="btn main" id="netAgainYes">受ける</button></div></div>
+        <p class="note" id="netAskNote"></p>
+        <ul id="netChat"></ul>
+        <div class="say" id="netSay"></div>
         <div class="ctl">
           <button class="btn" id="netCheck">今すぐ確認</button>
           <button class="btn" id="netCopy">部屋番号をコピー</button>
           <button class="btn" id="netCancelResign">投了の予約を取り消す</button>
+          <button class="btn" id="netAskUndo">待ったを申し込む</button>
+          <button class="btn" id="netAskDraw">引き分けを申し込む</button>
+          <button class="btn main" id="netAgain">もう一局</button>
           <button class="btn" id="netQuit">やめる</button>
           <button class="btn main" id="netDone">最初の画面へ</button>
           <button class="btn" id="netDiag2">接続を診断</button>
@@ -197,6 +221,8 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
     <div class="card">
       <h2>棋譜</h2>
       <ol id="kif"></ol>
+      <div class="ctl" style="margin-top:8px"><button class="btn" id="kifCopy">棋譜をコピー（KIF形式）</button></div>
+      <p class="note" id="kifMsg"></p>
     </div>
   </aside>
 </main>
