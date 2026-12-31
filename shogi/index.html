@@ -19,6 +19,8 @@
   --panel:light-dark(#fffaf1,#221a14);
   --edge:light-dark(#dccbb0,#3a2d22);
   --hl:rgba(163,42,31,.28);--last:rgba(255,236,150,.55)}
+:root{--bw:min(560px,74vh)}
+@supports (height:100dvh){@media(max-width:899px){:root{--bw:min(560px,calc((100dvh - 300px) * .93))}}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -29,7 +31,7 @@ header p{margin:0;font-size:14px;opacity:.92;font-weight:700}
 main{max-width:1100px;margin:0 auto;padding:10px 8px 28px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){main{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start;padding-top:18px}}
 #play{display:grid;gap:6px;justify-items:center}
-.hand{width:100%;max-width:min(560px,74vh);display:flex;align-items:center;gap:6px;min-height:54px;padding:4px 6px;background:var(--panel);border:1px solid var(--edge);border-radius:8px}
+.hand{width:100%;max-width:var(--bw);display:flex;align-items:center;gap:6px;min-height:54px;padding:4px 6px;background:var(--panel);border:1px solid var(--edge);border-radius:8px}
 .hand .who{font-size:13px;color:var(--sub);flex:none;min-width:4.2em;max-width:7.5em;line-height:1.25}
 .hand .who b{display:block;font-size:15px;color:var(--ink);white-space:nowrap}
 .hand .who .clk{display:block;margin-left:0;white-space:nowrap}
@@ -38,7 +40,7 @@ main{max-width:1100px;margin:0 auto;padding:10px 8px 28px;display:grid;gap:14px;
 .hp button{position:relative;width:44px;height:46px;border:0;background:none;padding:0;cursor:pointer;border-radius:6px}
 .hp button.sel{background:var(--hl)}
 .hp i{position:absolute;right:0;bottom:0;font:700 12px/1 system-ui;background:var(--lac);color:#fff;border-radius:9px;padding:2px 5px;font-style:normal}
-#wrap{width:100%;max-width:min(560px,74vh);display:grid;grid-template-columns:minmax(0,1fr) 16px;grid-template-rows:16px auto;gap:2px}
+#wrap{width:100%;max-width:var(--bw);display:grid;grid-template-columns:minmax(0,1fr) 16px;grid-template-rows:16px auto;gap:2px}
 .fl{grid-column:1;display:grid;grid-template-columns:repeat(9,1fr);font-size:11px;color:var(--sub);text-align:center;line-height:16px}
 .rk{grid-column:2;grid-row:2;display:grid;grid-template-rows:repeat(9,1fr);font-size:11px;color:var(--sub);align-items:center;text-align:center}
 #board{grid-column:1;grid-row:2;aspect-ratio:9/9.6;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);
@@ -58,7 +60,7 @@ main{max-width:1100px;margin:0 auto;padding:10px 8px 28px;display:grid;gap:14px;
 .pc.pr{color:#b3241a}
 .pc.k{font-size:clamp(14px,4.8vw,28px)}
 .hp .pc{width:36px;height:42px;margin:2px auto 0;font-size:22px}
-#bar{width:100%;max-width:min(560px,74vh);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#bar{width:100%;max-width:var(--bw);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #msg{font-weight:700;font-size:17px}
 #msg.end{color:var(--lac)}
 #sub{font-size:13px;color:var(--sub)}
@@ -121,12 +123,39 @@ dialog h3{margin:0 0 12px;font:800 20px/1.2 "Shippori Mincho B1",serif;text-alig
 #netAlert{border:2px solid var(--lac);border-radius:10px;padding:8px 10px;margin:8px 0}
 #netAlertTxt{margin:0 0 6px;font-weight:700}
 #notice{margin-top:4px}
+#netQuick{width:100%;max-width:var(--bw)}#netQuick .ctl:has(> [hidden]:only-child){display:none}
+#guide{position:fixed;right:8px;bottom:8px;z-index:20;display:flex;gap:8px;align-items:center;max-width:min(260px,64vw);background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 8px;font-size:12px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
+#guide[hidden]{display:none}
+#guideName{font-size:13px}
+#guideGrid{flex:none;display:grid;grid-template-columns:repeat(5,12px);grid-template-rows:repeat(5,12px);gap:1px}
+#guideGrid span{display:grid;place-items:center;background:var(--bg);border-radius:2px;font-size:9px;line-height:1;color:var(--lac)}
+#guideGrid span.me{background:var(--ink);color:var(--bg);font-weight:700}
 .box{border:1px solid var(--edge);background:var(--bg);border-radius:10px;padding:8px 10px;margin:8px 0}.box p{margin:0 0 6px;font-weight:700}
 #netChat{list-style:none;margin:6px 0;padding:0;font-size:14px}#netChat:empty{display:none}#netChat li{padding:2px 0}
 .say{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.say .btn{min-height:36px;font-size:13px;padding:0 10px;width:auto}
 #netAskNote:empty{display:none}
 #kifMsg:empty{display:none}
 .cfg .chk{display:flex;align-items:center;gap:8px;color:var(--ink)}#netCard .chk input{width:22px;min-height:22px}
+/* スマホ: 下の枠は見出しのボタンから重ねて開く小窓にし、盤と操作は1画面に収める */
+#sheetNav,.sheetClose{display:none}
+@media(max-width:899px){
+  header{padding:6px 10px;gap:8px;flex-wrap:wrap}
+  header h1{font-size:22px}
+  header p{flex:1 1 10em;font-size:13px}
+  #sheetNav{display:flex;gap:4px;margin-left:auto}
+  #sheetNav button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,246,234,.6);background:rgba(255,246,234,.14);color:#fff6ea;font-weight:700;font-size:13px}
+  main{padding-top:6px}
+  #play{gap:4px}
+  .hand{min-height:46px;padding:2px 6px}
+  aside{display:block}
+  aside .sheet{display:none}
+  aside .sheet.open{display:block;position:fixed;left:0;right:0;bottom:0;z-index:40;max-height:82dvh;max-height:82vh;overflow:auto;border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);padding-top:8px}
+  .sheet .sheetClose{display:block;position:sticky;top:0;margin-left:auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--edge);background:var(--panel);font-size:22px;line-height:1;cursor:pointer;z-index:1}
+  #sheetBack:not([hidden]){position:fixed;inset:0;z-index:39;background:rgba(20,10,5,.4)}
+  /* 申し出・確認は画面の下に重ねて出す */
+  #netAlert:not([hidden]),#netAskBox:not([hidden]),#netAgainBox:not([hidden]){position:fixed;left:8px;right:8px;bottom:8px;z-index:30;background:var(--panel);box-shadow:0 6px 24px rgba(0,0,0,.35);margin:0}
+  body:has(aside .sheet.open) #corner{display:none}
+}
 #corner{max-width:1100px;margin:0 auto;padding:0 8px 28px;text-align:center;font-size:14px}
 #corner a{display:inline-block;padding:10px;color:var(--sub);text-underline-offset:3px}
 body:has(#netLive:not([hidden])) #corner{display:none}
@@ -134,7 +163,9 @@ body:has(#netLive:not([hidden])) #corner{display:none}
 </style>
 </head>
 <body>
-<header><h1>将棋</h1><p id="status" aria-live="polite">新しい対局またはリモート対戦を始めましょう</p></header>
+<header><h1>将棋</h1><p id="status" aria-live="polite">新しい対局またはリモート対戦を始めましょう</p>
+  <nav id="sheetNav" aria-label="メニュー"><button data-sheet="cardNew">対局</button><button data-sheet="netCard">リモート</button><button data-sheet="cardKif">棋譜</button></nav></header>
+<div id="sheetBack" hidden></div>
 <main>
   <section id="play">
     <div class="hand" id="handTop"></div>
@@ -153,9 +184,18 @@ body:has(#netLive:not([hidden])) #corner{display:none}
         <button class="btn" id="flip">盤を反転</button>
       </div>
     </div>
+    <div id="netQuick" hidden>
+      <div id="netAlert" hidden><p id="netAlertTxt"></p><div class="ctl"><button class="btn main" id="netWait">待つ</button><button class="btn" id="netCpuNow">CPUと続ける</button></div></div>
+      <div class="box" id="netAskBox" hidden><p id="netAskTxt"></p><div class="ctl"><button class="btn main" id="netAskYes">受ける</button><button class="btn" id="netAskNo">断る</button></div></div>
+      <div class="box" id="netAgainBox" hidden><p>相手がもう一局を申し込みました（先後を入れ替えます）。</p><div class="ctl"><button class="btn main" id="netAgainYes">受ける</button></div></div>
+      <p class="note" id="netAskNote"></p>
+      <ul id="netChat"></ul>
+      <div class="ctl"><button class="btn main" id="netAgain" hidden>もう一局</button></div>
+    </div>
   </section>
   <aside>
-    <div class="card">
+    <div class="card sheet" id="cardNew">
+      <button class="sheetClose" id="closeNew" aria-label="閉じる">×</button>
       <details class="fold" id="foldNew" open><summary><h2>対局を始める</h2></summary>
       <div class="lbl">対局相手</div>
       <div class="seg" id="modeSeg">
@@ -173,7 +213,8 @@ body:has(#netLive:not([hidden])) #corner{display:none}
       <p class="note">待ったは、CPU戦では自分の手まで戻します。対局は自動で保存され、ページを開き直すと続きから指せます。</p>
       </details>
     </div>
-    <div class="card" id="netCard">
+    <div class="card sheet" id="netCard">
+      <button class="sheetClose" id="closeNet" aria-label="閉じる">×</button>
       <details class="fold" id="foldNet" open><summary><h2>リモート対戦を始める</h2></summary>
       <p class="note rules"><a href="rules.html" target="_blank" rel="noopener" id="rulesLink">リモート対戦のルール</a>（別のタブで開きます）</p>
       <div id="netIdle">
@@ -211,19 +252,12 @@ body:has(#netLive:not([hidden])) #corner{display:none}
         <p id="netState"></p>
         <p class="note" id="netDetail"></p>
         <p class="err" id="netErr"></p>
-        <div id="netAlert" hidden><p id="netAlertTxt"></p><div class="ctl"><button class="btn main" id="netWait">待つ</button><button class="btn" id="netCpuNow">CPUと続ける</button></div></div>
-        <div class="box" id="netAskBox" hidden><p id="netAskTxt"></p><div class="ctl"><button class="btn main" id="netAskYes">受ける</button><button class="btn" id="netAskNo">断る</button></div></div>
-        <div class="box" id="netAgainBox" hidden><p>相手がもう一局を申し込みました（先後を入れ替えます）。</p><div class="ctl"><button class="btn main" id="netAgainYes">受ける</button></div></div>
-        <p class="note" id="netAskNote"></p>
-        <ul id="netChat"></ul>
         <div class="say" id="netSay"></div>
         <div class="ctl">
           <button class="btn" id="netCheck">今すぐ確認</button>
           <button class="btn" id="netCopy">部屋番号をコピー</button>
           <button class="btn" id="netCancelResign">投了の予約を取り消す</button>
-          <button class="btn" id="netAskUndo">待ったを申し込む</button>
           <button class="btn" id="netAskDraw">引き分けを申し込む</button>
-          <button class="btn main" id="netAgain">もう一局</button>
           <button class="btn" id="netQuit">やめる</button>
           <button class="btn main" id="netDone">最初の画面へ</button>
           <button class="btn" id="netDiag2">接続を診断</button>
@@ -232,7 +266,8 @@ body:has(#netLive:not([hidden])) #corner{display:none}
       </div>
       </details>
     </div>
-    <div class="card">
+    <div class="card sheet" id="cardKif">
+      <button class="sheetClose" id="closeKif" aria-label="閉じる">×</button>
       <details class="fold" id="foldKif" open><summary><h2>棋譜</h2></summary>
       <ol id="kif"></ol>
       <div class="ctl" style="margin-top:8px"><button class="btn" id="kifCopy">棋譜をコピー（KIF形式）</button></div>
@@ -242,11 +277,12 @@ body:has(#netLive:not([hidden])) #corner{display:none}
   </aside>
 </main>
 <footer id="corner"><a href="https://games.pvn.jp/?ref=shogi">ほかのゲームで遊ぶ（ぽかぽか堂ゲームコーナー）</a></footer>
+<div id="guide" hidden aria-live="polite"><div id="guideGrid"></div><div><b id="guideName"></b><div id="guideTxt"></div></div></div>
 <dialog id="promo"><h3>成りますか？</h3><div class="pick"><button id="pYes"></button><button id="pNo"></button></div></dialog>
 <dialog id="over"><h3 id="overT"></h3><p id="overP"></p><div class="pick"><button class="btn main" id="overOk" style="width:auto;height:44px;background:var(--lac);color:#fff">閉じる</button></div></dialog>
-<script src="engine.js?v=af0c836744"></script>
-<script src="relay.js?v=858bc884c5"></script>
-<script src="net.js?v=b8de6c6bb0"></script>
-<script src="app.js?v=93d2d25f43"></script>
+<script src="engine.js?v=22e51f60ca"></script>
+<script src="relay.js?v=bb65ee1ccf"></script>
+<script src="net.js?v=9bb22deaae"></script>
+<script src="app.js?v=290cec9f0a"></script>
 </body>
 </html>
