@@ -234,6 +234,20 @@
   table.rec { border-collapse: collapse; font-size: 13px; width: 100%; }
   table.rec th, table.rec td { border-bottom: 1px solid var(--line); padding: 3px 8px; text-align: center; }
   table.rec th { color: var(--muted); font-weight: normal; }
+  #upload-rows { max-height: 38vh; overflow: auto; }
+  #upload-name, .rk-pick select { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; max-width: 100%; }
+  .rk-pick { display: flex; gap: 8px 16px; flex-wrap: wrap; }
+  .rk-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 4px 28px; }
+  .rk-cols section { min-width: 0; }
+  #ov-ranking h3 { font-size: 15px; margin: 14px 0 6px; }
+  .rk-scroll { max-height: 340px; overflow: auto; }
+  table.rec tr.me td { background: #4a4126; }
+  .rk-bar { height: 10px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--accent); }
+  .rk-dist { display: flex; align-items: flex-end; gap: 2px; overflow-x: auto; padding-bottom: 4px; font-size: 11px; color: var(--muted); }
+  .rk-dist div { flex: 1 0 15px; max-width: 34px; display: flex; flex-direction: column; align-items: center; }
+  .rk-dist i { font-style: normal; color: var(--text); }
+  .rk-dist b { width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
+  .rk-dist span { border-top: 1px solid var(--line); width: 100%; text-align: center; }
   #replay-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6; display: flex; gap: 6px; align-items: center;
     flex-wrap: wrap; justify-content: center; padding: 6px 10px; border-radius: 10px; background: rgba(20, 27, 38, .92); border: 1px solid var(--line);
     transition: opacity .4s; max-width: calc(100vw - 30px); }
@@ -397,6 +411,7 @@
       <button id="btn-new" class="primary">新しく始める</button>
       <button id="btn-continue">続きから</button>
       <button id="btn-records" title="地図・国・難しさごとの、戦った回数と最短で勝ったターン">戦績</button>
+      <button id="btn-ranking" title="みんなの最短の勝ちと、ターン数の分布などを見る">ランキング</button>
       <button id="btn-help">戦い方</button>
       <button id="btn-demo">デモを見る</button>
       <button id="btn-replay" title="書き出した録画（JSON）を読みこんで、自動で再生する">録画を見る</button>
@@ -475,10 +490,49 @@
     <div id="records-body"></div>
     <p class="muted" id="records-note" style="font-size:12.5px;margin:10px 0 0"></p>
     <div class="row">
+      <button id="records-upload" title="最短の勝ちを、名前をつけてランキングに載せる（送る前に内容を確かめられる）">ランキングに載せる…</button>
+      <button id="records-unpost" title="このブラウザからランキングに載せたものを、すべて消す">載せたものをすべて消す</button>
       <button id="records-export">書き出す（JSON）</button>
       <button id="records-import" title="書き出した戦績を、いまの記録に重ねる（同じ局は 1 回しか数えない）">読みこむ（JSON・重ねる）</button>
       <input type="file" id="records-file" accept=".json,application/json" hidden>
       <button id="records-close" class="primary">閉じる</button>
+    </div>
+  </div>
+  <div class="dialog wide" id="ov-upload">
+    <h2>ランキングに載せる</h2>
+    <p><label><span>ニックネーム（12 文字まで。本名は書かない）</span> <input type="text" id="upload-name" maxlength="40" autocomplete="off" spellcheck="false"></label></p>
+    <p class="muted" style="margin:0 0 6px">次の記録（勝った地図・難しさ・軍の色ごとの最短の勝ち）と、上のニックネームを送る。</p>
+    <div id="upload-rows"></div>
+    <p id="upload-notice" style="font-size:13px;line-height:1.7"></p>
+    <p class="notice" id="upload-msg" role="status" style="color:var(--accent)"></p>
+    <div class="row">
+      <button id="upload-send" class="primary">この内容で公開する</button>
+      <button id="upload-back">もどる</button>
+    </div>
+  </div>
+  <div class="dialog wide" id="ov-ranking">
+    <h2><span>ランキング</span> <span class="muted" style="font-size:13px">CPU に勝った最短のターン</span></h2>
+    <p class="muted" id="rk-msg" role="status" style="font-size:12.5px;margin:0 0 10px"></p>
+    <button id="rk-retry" hidden>もう一度つなぐ</button>
+    <div id="rk-main" hidden>
+      <div class="rk-pick">
+        <label><span>地図</span> <select id="rk-map"></select></label>
+        <label><span>難しさ</span> <select id="rk-diff"></select></label>
+        <label><span>軍の色</span> <select id="rk-side"></select></label>
+      </div>
+      <p id="rk-mine" style="color:var(--accent);margin:8px 0"></p>
+      <div class="rk-cols">
+        <section><h3>順位（上位 50）</h3><div id="rk-rank" class="rk-scroll"></div></section>
+        <section><h3>ターン数の分布（人数）</h3><div id="rk-dist"></div><h3>軍の色ごとの中央値</h3><div id="rk-median"></div></section>
+        <section><h3>地図ごとの参加人数</h3><div id="rk-maps"></div></section>
+        <section><h3>制覇した地図の数</h3><div id="rk-conquest" class="rk-scroll"></div></section>
+      </div>
+      <h3>最近の投稿</h3>
+      <div id="rk-recent" class="rk-scroll"></div>
+    </div>
+    <div class="row">
+       <a class="linkbtn" id="rk-support" href="https://note.com/pokapokado/n/na037c166bb7f" target="_blank" rel="noopener" data-goatcounter-click="rokkaku-sensen/ranking-support" data-goatcounter-title="ランキングからサポートのリンク">サポート・よくある質問（note）</a> 
+      <button id="rk-close" class="primary">閉じる</button>
     </div>
   </div>
   <div class="dialog" id="ov-changelog">
@@ -534,8 +588,11 @@
     <p>「隠す」（C キー）を押すと、下の欄と右下の拡大のボタンが消え、下のまん中に小さな「▲ 録画」だけが残る。これを押すか、もう一度 C キーで欄がもどる。右の欄の「操作」は、見出しの「隠す」でたためる（「出す」でもどる。次の再生でも同じになる）。</p>
     <p>「大きく見せる」（H キー）は、右の欄（全体図・説明・操作・記録）と上の欄のボタンを隠して、地図を広げる。上にはターン・手番・地図の名前だけが残る。この表示では、マウスを 2〜3 秒動かさないと、下の欄・右下のボタン・マウスの矢印も消える（動かすとまた出る）。Esc で大きい表示をやめ、もう一度 Esc で再生をやめてタイトルにもどる。</p>
     <p>YouTube などに上げる動画を録るときは、「大きく見せる」（H）と「隠す」（C）で、地図だけが見えるようにするとよい。ブラウザを全画面（F11）にすると、地図はもっと大きくなる。速さはキーでは変えられないので、欄を隠す前に選んでおく。始めから録るときは、「⏮ 最初から」のすぐあとにスペースで止め、見え方を整えて録りはじめてから、スペースで再生する。</p>
+    <h3>ランキング</h3>
+    <p>タイトルの「ランキング」で、みんなの最短の勝ちを、地図・難しさ・軍の色ごとに見られる。自分の記録を載せるには、「戦績」の「ランキングに載せる」を押す。ニックネームを入れて、送る内容を確かめてから「この内容で公開する」を押したときだけ送る。押さなければ、戦績は送らない。送るのは、ニックネーム、地図（地図 ID。名前は地図 ID から出す）、難しさ、軍の色、最短の勝ちのターン、その記録を出した日と、投稿を見分けるためにこのブラウザで作った乱数（乱数は公開しない）。ほかに、局の番号・勝った日時と、内部で使う値も送る（公開しない）。載せられるのは、2026-12-31 の版よりあとに勝負がついた局の記録だけ。それより前の記録などは、戦績には残るが載せられない（戦績の「ランキング」の列に「対象外」と出る）。CPU のいない人どうしの局と、勝っていない地図は送らない。載せたものは、だれでも見られる。同じ地図・難しさ・軍の色では、短くなったときだけ書きかわる。消すときは、載せたのと同じブラウザで「戦績」の「載せたものをすべて消す」を押す。ブラウザのデータを消すと自分では消せなくなるので、そのときはランキングの画面の下のリンク先から知らせてほしい。</p>
+    <p>ランキングを見るときと載せるときは、ランキングのサーバー（Cloudflare）につながる。投稿の回数を抑えるため、載せるときと消すときの IP アドレスを、その日だけの値と混ぜて元にもどせない形に変え、回数といっしょに 2 日ほど置いてから消す。IP アドレスそのものは保存しない。</p>
     <h3>利用状況の計測</h3>
-    <p>このゲームは、利用状況を知るために GoatCounter を使っています。Cookie は使わず、IP アドレスは保存しません。記録するのは、ブラウザの種類・OS・国や地域・言語・画面の幅・どのページから来たかと、ページを開いた回数、ゲームを始めた回数・2 ターン目に進んだ回数・勝負がついた回数（地図ごと）、「制作記と応援」と「サポート・よくある質問」のリンクを押した回数です。ページのアドレスに「?ref=名前」（どこのリンクから来たかを表す英数字）が付いているときは、その名前も送ります。戦績・録画・続きからの保存は送りません。</p>
+    <p>このゲームは、利用状況を知るために GoatCounter を使っています。Cookie は使わず、IP アドレスは保存しません。記録するのは、ブラウザの種類・OS・国や地域・言語・画面の幅・どのページから来たかと、ページを開いた回数、ゲームを始めた回数・2 ターン目に進んだ回数・勝負がついた回数（地図ごと）、「制作記と応援」と「サポート・よくある質問」のリンクを押した回数です。ページのアドレスに「?ref=名前」（どこのリンクから来たかを表す英数字）が付いているときは、その名前も送ります。録画と続きからの保存は送りません。戦績は、GoatCounter には送りません。自分で「ランキングに載せる」を選び、内容を確かめて公開したときだけ、ランキングのサーバーに送ります（上の「ランキング」）。</p>
     <div class="row"><button id="help-close" class="primary">閉じる</button></div>
   </div>
 </div>
@@ -550,7 +607,9 @@
 <script src="js/icons.js"></script>
 <script src="js/audio.js"></script>
  <script src="js/map-keys.js"></script><script src="js/signed-maps.js"></script> 
+<script src="js/parts.js"></script>
 <script src="js/records.js"></script>
+<script src="js/ranking.js"></script>
 <script src="js/endroll-text.js"></script>
 <script src="js/endroll.js"></script>
 <script src="js/changelog-text.js"></script>
