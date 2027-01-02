@@ -91,6 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .kv{font-size:14px;color:var(--sub)}
 .kv b{color:var(--ink);font-size:20px}
 .hist{display:grid;gap:10px}
+.evc{border-left:6px solid var(--acc)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cw{text-align:center;font-size:13px;color:var(--sub)}
 .cd{min-height:56px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--sub);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:4px 0}
@@ -113,7 +114,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <body>
 <header><b>船橋ジム記録</b><button type="button" id="who" data-a="users" class="btn small" style="min-height:30px;background:transparent;color:inherit;border-color:currentColor" hidden></button><small id="storeMini"></small></header>
 <div class="hero">
-  <h1 id="heroTitle">ライフフィット船橋で週2回</h1>
+  <p style="margin:0;font-size:13px;opacity:.9">いまの称号（直近30日のセット数）</p>
+  <h1 id="heroTitle">休眠中のダンベル</h1>
+  <p id="rankNote" style="margin:0 0 8px;font-size:14px;font-weight:700"></p>
   <p id="heroSub">週2回・60分、ライフフィット船橋店のマシンだけ</p>
   <div class="goals" id="goals"></div>
 </div>
@@ -243,10 +246,23 @@ function daySets(l){let n=0;for(const k in (l.ex||{}))n+=(l.ex[k]||[]).filter(x=
 function dayCardio(l){let n=0;if(l.warm&&(l.warm.m||l.warm.km))n++;if(l.cool&&(l.cool.m||l.cool.km))n++;for(const k in (l.cx||{}))n++;return n}
 function byDate(){const m={};for(const l of logs()){const x=m[l.date]||(m[l.date]={sets:0,cardio:0,logs:[]});x.sets+=daySets(l);x.cardio+=dayCardio(l);x.logs.push(l)}return m}
 function last30(){const t=new Date();t.setHours(0,0,0,0);const from=ymd(addD(t,-29));let sets=0,days=0;const m=byDate();for(const d in m)if(d>=from&&d<=ymd(t)){sets+=m[d].sets;days++}return{sets,days}}
+/* 称号（直近30日の筋トレのセット数） */
+const TITLES=[[0,'休眠中のダンベル'],[1,'ジムの扉を開けた人'],[5,'船橋の新入り'],[10,'ロッカーの住人'],[15,'シート調整の人'],[20,'マシン見習い'],[30,'ピンの差し替え職人'],[40,'ウエイトスタックの友'],[50,'フォームの探究者'],[60,'汗かきルーキー'],[70,'セット間の哲学者'],[80,'レッグプレスの求道者'],[90,'プレートの友'],[100,'鉄と語らう者'],[115,'パンプの申し子'],[130,'ケーブルの魔術師'],[145,'鉄の常連'],[160,'船橋の鉄人候補'],[175,'ラックの守護者'],[190,'筋肉の職人'],[205,'ハイボリューム信者'],[220,'鋼の二の腕'],[240,'胸板の建築家'],[260,'筋肉の匠'],[280,'ライフフィットの顔'],[300,'伝説の常連'],[325,'船橋の鉄人'],[350,'バーベルの賢者'],[380,'ジムの守り神'],[420,'ライフフィットの主']];
+const tIdx=n=>{let i=0;for(let j=0;j<TITLES.length;j++)if(n>=TITLES[j][0])i=j;return i};
+function setsOn(m,d){let n=0;for(let i=0;i<30;i++){const x=m[ymd(addD(d,-i))];if(x)n+=x.sets}return n}
+function rank(){
+  const m=byDate(),t=new Date();t.setHours(0,0,0,0);
+  const n=setsOn(m,t),i=tIdx(n);let ch=null;
+  for(let k=0;k<120;k++){const d=addD(t,-k),a=tIdx(setsOn(m,d)),b=tIdx(setsOn(m,addD(d,-1)));if(a!==b){ch={date:ymd(d),up:a>b,from:TITLES[b][1],to:TITLES[a][1]};break}}
+  return{n,i,name:TITLES[i][1],next:TITLES[i+1]||null,ch};
+}
 function renderHero(){
   const a=attend(),l3=last30(),nx=nextSlot();
   const g=(lab,big,sub)=>'<div class="g"><span>'+lab+'</span><strong>'+big+'</strong><em>'+sub+'</em></div>';
-  $('goals').innerHTML=g('直近30日のセット',l3.sets,'筋トレの合計')+g('直近30日に通った日',l3.days+'<small style="font-size:14px">日</small>','')+g('次のメニュー',nx?nx.w+'週目 '+nx.d:'終了',nx?DAY[nx.d].t.slice(2):'');
+  const r=rank();
+  $('heroTitle').textContent=r.name;
+  $('rankNote').textContent=(r.ch&&((new Date()-pd(r.ch.date))/864e5)<=30?md(r.ch.date)+'にランク'+(r.ch.up?'アップ':'ダウン')+'しました！（'+r.ch.from+' → '+r.ch.to+'）　':'')+(r.next?'あと'+(r.next[0]-r.n)+'セットで「'+r.next[1]+'」':'最上位の称号です');
+  $('goals').innerHTML=g('直近30日のセット',l3.sets,'称号はこの数で決まる')+g('直近30日に通った日',l3.days+'<small style="font-size:14px">日</small>','')+g('次のメニュー',nx?nx.w+'週目 '+nx.d:'終了',nx?DAY[nx.d].t.slice(2):'');
   const w=Math.max(1,Math.min(WEEKS,a.w));
   $('heroSub').textContent=a.w<1?'開始は '+md(set().start)+'。週2回・60分、ライフフィット船橋店のマシンだけ':a.w>WEEKS?'12週間のメニュー終了':w+'週目（'+phase(w).name+'）・週2回60分・ライフフィット船橋店のマシンだけ';
 }
@@ -326,6 +342,14 @@ function cardioCard(role,o){
   const t=role==='warm'?'最初のアップ':'最後の有酸素運動',tip=role==='warm'?'軽めに体を温める（5分前後）':'ランニングマシンなら早歩き（時速5〜6km、坂は0〜3%）';
   return '<div class="card"><div class="top"><h3>'+t+'</h3><span class="tag">'+tip+'</span></div><div class="row" style="margin:8px 0"><label for="'+role+'-k" class="tag">マシン</label><select id="'+role+'-k">'+['run','bike','cross'].map(k=>'<option value="'+k+'"'+(o.k===k?' selected':'')+'>'+EX[k].n+'</option>').join('')+'</select></div><div class="cgrid">'+cnum(role+'-m',o.m,'分',t+'の分')+cnum(role+'-km',o.km,'km',t+'の距離','decimal')+cnum(role+'-sp',o.sp,'km/h',t+'の速度','decimal')+'<button type="button" class="ok" data-a="cdone" data-r="'+role+'" aria-pressed="'+(o.done?'true':'false')+'" aria-label="'+t+'を記録に入れる">✓</button></div></div>';
 }
+function evalHtml(){
+  const E=(S.evals||[]).filter(e=>e&&e.text);
+  if(!E.length)return '<div class="card evc"><h3>AIコーチの評価</h3><p class="note" style="margin:4px 0 0">新しい記録があると、毎朝5時に評価が届きます。</p></div>';
+  const one=e=>{const d=new Date(e.created);return '<p class="tag" style="margin:0 0 4px">'+(d.getMonth()+1)+'/'+d.getDate()+' 朝の評価</p>'+esc(e.text).split(/\n+/).map(x=>'<p style="margin:0 0 8px">'+x+'</p>').join('')};
+  let h='<div class="card evc"><h3>AIコーチの評価</h3>'+one(E[0]);
+  if(E.length>1)h+='<details><summary class="tag" style="min-height:44px;display:flex;align-items:center;cursor:pointer">前の評価（'+(E.length-1)+'件）</summary>'+E.slice(1).map(e=>'<div style="border-top:1px solid var(--line);padding-top:8px">'+one(e)+'</div>').join('')+'</details>';
+  return h+'</div>';
+}
 function renderToday(){
   const v=$('v-today');
   let slot=ui.slot;
@@ -333,7 +357,7 @@ function renderToday(){
   const s=SLOTS[slot],p=phase(s.w),D=DAY[s.d];
   if(!ui.draft||ui.draft.slot!==slot)ui.draft=newDraft(slot,ui.editId?S.logs[ui.editId]:null);
   const dr=ui.draft;
-  let h='<h2>'+s.w+'週目 '+esc(D.t)+(ui.editId?'（修正）':'')+'</h2>';
+  let h=evalHtml()+'<h2>'+s.w+'週目 '+esc(D.t)+(ui.editId?'（修正）':'')+'</h2>';
   h+='<div class="phase"><b>'+p.name+'</b><span>'+(p.from===1?'各2セット':'各'+p.sets+'セット')+'・'+p.reps+'・休憩'+p.rest+'</span><span class="note" style="margin:0;width:100%">'+p.tip+'</span></div>';
   h+='<div class="row" style="margin-bottom:12px"><label for="d-date">日付</label><input type="date" id="d-date" value="'+esc(dr.date)+'"></div>';
   h+=cardioCard('warm',dr.warm);
@@ -570,7 +594,7 @@ async function sync(){
     if(u===uid){
       const nl={};for(const l of j.logs)if(l&&l.id&&!S.del[l.id])nl[l.id]=l;
       for(const id in S.pend)if(S.logs[id])nl[id]=S.logs[id];
-      S.logs=nl;if(!S.setPend)S.settings=j.settings||{};cache();
+      S.logs=nl;if(!S.setPend)S.settings=j.settings||{};S.evals=j.evals||[];cache();
       storeNote('クラウドに保存済み（どの端末でも同じ記録）','保存済');
       const a=document.activeElement;if(!a||!a.closest('#v-today,#v-plan,#v-user'))render();else renderHero();
     }
