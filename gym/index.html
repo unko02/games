@@ -126,8 +126,8 @@ const EX={
   bike:{n:'アップライトバイク',c:1},cross:{n:'クロストレーナー',c:1},run:{n:'ランニングマシン',c:1},
   cp:{n:'チェストプレス',p:'胸',g:1},
   pf:{n:'ペックフライ',p:'胸'},
-  ac:{n:'アームカール',m:'アームカール×トライセプス',p:'上腕二頭筋（力こぶ）',g:1},
-  trx:{n:'トライセプス',m:'アームカール×トライセプス',p:'上腕三頭筋（二の腕）'},
+  ac:{n:'バイセップスカール',m:'バイセップス/トライセップスカール',p:'上腕二頭筋（力こぶ）',g:1,a:'biceps triceps curl アームカール'},
+  trx:{n:'トライセップスカール',m:'バイセップス/トライセップスカール',p:'上腕三頭筋（二の腕）',a:'biceps triceps curl triceps press トライセプス'},
   tri:{n:'トライセプストレーナー',p:'上腕三頭筋（二の腕）'},
   lp:{n:'レッグプレス',p:'太もも前・お尻'},
   lat:{n:'ラットプルダウン',m:'ラットプル×プーリー',p:'背中'},
@@ -153,7 +153,7 @@ const EX={
   smith:{n:'スミスマシン',p:'全身（スクワット・ベンチプレスなど）'},
   adjb:{n:'アジャスタブルベンチ',p:'ダンベル種目'}
 };
-/* 船橋店の器具ラインナップ（公式店舗ページの30種類）。アームカール×トライセプスは2種目に分けて表示 */
+/* 船橋店の器具ラインナップ（公式店舗ページの30種類）。バイセップス/トライセップスカールは2種目に分けて表示 */
 const GROUPS=[['有酸素',['run','bike','cross']],['胸',['cp','pf','plcp']],['脚',['lp','lc','le','abd','plp','hip']],['背中',['lat','asst','bext','plrow','row']],['腕・肩',['ac','trx','prc','tri','sp','plsp']],['お腹',['ab','abb','lr']],['フリーウエイト',['ft','half','power','smith','adjb']]];
 const DAY={
   A:{t:'A：胸・腕・脚',warm:['bike',5],list:['cp','pf','ac','tri','lp','lat','ab'],cool:['run',10]},
@@ -162,8 +162,8 @@ const DAY={
 const PH=[
   {from:1,to:2,name:'フォーム習得',sets:2,fsets:2,target:12,reps:'12〜15回',rest:'60〜90秒',tip:'15回がラクにできる軽さで。あと5回はできる重さにして、動きをゆっくり覚える。'},
   {from:3,to:6,name:'基礎づくり',sets:3,fsets:3,target:10,reps:'10回',rest:'90秒',tip:'10回目がきつい重さで3セット。2回続けて全セット10回できたら1段上げる。'},
-  {from:7,to:11,name:'強化',sets:3,fsets:4,target:10,reps:'8〜10回',rest:'90秒〜2分',tip:'チェストプレスとアームカールは4セット。10回できたら1段上げる流れを続ける。'},
-  {from:12,to:12,name:'仕上げ・測定',sets:3,fsets:3,target:10,reps:'10回',rest:'2分',tip:'Bの日に、チェストプレスとアームカールで10回上がる一番重い重さを測る。'}
+  {from:7,to:11,name:'強化',sets:3,fsets:4,target:10,reps:'8〜10回',rest:'90秒〜2分',tip:'チェストプレスとバイセップスカールは4セット。10回できたら1段上げる流れを続ける。'},
+  {from:12,to:12,name:'仕上げ・測定',sets:3,fsets:3,target:10,reps:'10回',rest:'2分',tip:'Bの日に、チェストプレスとバイセップスカールで10回上がる一番重い重さを測る。'}
 ];
 const WEEKS=12,TOTAL=24,NEED=20;
 const phase=w=>PH.find(p=>w>=p.from&&w<=p.to)||PH[PH.length-1];
@@ -243,7 +243,7 @@ function renderHero(){
   const gw=(x)=>x.base?(x.cur??'-')+'<small style="font-size:14px">/'+x.target+'kg</small>':'未測定';
   $('goals').innerHTML=
     g('チェストプレス',gw(c),c.pct,c.base?'開始 '+c.base+'kg の1.5倍':'3週目から測定')+
-    g('アームカール',gw(r),r.pct,r.base?'開始 '+r.base+'kg の1.5倍':'3週目から測定')+
+    g('バイセップスカール',gw(r),r.pct,r.base?'開始 '+r.base+'kg の1.5倍':'3週目から測定')+
     g('通った回数',a.n+'<small style="font-size:14px">/'+NEED+'回</small>',Math.min(100,a.n/NEED*100),'24回中20回以上');
   const w=Math.max(1,Math.min(WEEKS,a.w));
   $('heroSub').textContent=a.w<1?'開始は '+md(set().start)+'。週2回・60分、ライフフィット船橋店のマシンだけ':a.w>WEEKS?'12週間のプログラム終了':w+'週目（'+phase(w).name+'）・週2回60分・ライフフィット船橋店のマシンだけ';
@@ -295,12 +295,14 @@ function usage(){
   }
   return c;
 }
+const srch=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\s・/×（）()ー-]/g,'');
+function filterPicker(){const q=srch($('pk-q').value);let n=0;for(const b of document.querySelectorAll('#picker [data-a=pick-ex]')){const hit=!q||b.dataset.s.includes(q);b.hidden=!hit;if(hit)n++}$('pk-none').hidden=n>0}
 function pickerHtml(dr,planned){
   const c=usage(),order=[];GROUPS.forEach(([g,ks])=>ks.forEach(k=>order.push([k,g])));
   order.forEach((x,i)=>x.push(i));order.sort((a,b)=>(c[b[0]]||0)-(c[a[0]]||0)||a[2]-b[2]);
-  let h='<details class="card" id="picker"><summary style="min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer">＋ほかのマシンも記録する（船橋店の全マシン）</summary><p class="note">記録した回数が多い順に並んでいます。押すと今日の記録に加わります。✓は今日すでに入っている種目です。</p><div class="row">';
+  let h='<details class="card" id="picker"><summary style="min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer">＋ほかのマシンも記録する（船橋店の全マシン）</summary><p class="note">記録した回数が多い順に並んでいます。押すと今日の記録に加わります。✓は今日すでに入っている種目です。</p><label for="pk-q" class="tag">名前で探す</label><input id="pk-q" type="search" autocomplete="off" placeholder="例：バイセップス、ラット、biceps" style="width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:4px 0 10px;background:var(--bg);color:var(--ink)"><p class="note" id="pk-none" hidden>見つかりません</p><div class="row">';
   for(const [k,g] of order){const on=planned.includes(k)||(dr.extra.includes(k)&&!!dr.ex[k])||(k in dr.cx)||dr.warm.k===k||dr.cool.k===k;const n=c[k]||0;
-    h+='<button type="button" class="btn small" data-a="pick-ex" data-k="'+k+'"'+(on?' disabled style="opacity:.55"':'')+'>'+(on?'✓ ':'')+EX[k].n+'<span class="tag" style="margin-left:4px">'+g+(n?'・'+n+'回':'')+'</span></button>';}
+    h+='<button type="button" class="btn small" data-a="pick-ex" data-k="'+k+'" data-s="'+esc(srch([EX[k].n,EX[k].m,EX[k].a,EX[k].p,g].join(' ')))+'"'+(on?' disabled style="opacity:.55"':'')+'>'+(on?'✓ ':'')+EX[k].n+'<span class="tag" style="margin-left:4px">'+g+(n?'・'+n+'回':'')+'</span></button>';}
   return h+'</div></details>';
 }
 function renderToday(){
@@ -351,7 +353,7 @@ function renderPlan(){
   h+='<div class="card"><h3>設定</h3><div class="row" style="margin:8px 0"><label for="s-start">開始日（1週目の月曜）</label><input type="date" id="s-start" value="'+esc(set().start)+'"></div>';
   h+='<div class="row" style="margin:8px 0"><label for="s-step">1段の重さ</label><input class="plain" type="number" step="0.5" min="0.5" id="s-step" value="'+esc(set().step)+'" style="width:6em"> kg（＋−ボタンの幅）</div>';
   h+='<div class="row" style="margin:8px 0"><label for="s-cp">開始時の10回重量 チェストプレス</label><input class="plain" type="number" step="0.5" id="s-cp" value="'+esc(set().base.cp||'')+'" placeholder="自動" style="width:6em"> kg</div>';
-  h+='<div class="row" style="margin:8px 0"><label for="s-ac">アームカール</label><input class="plain" type="number" step="0.5" id="s-ac" value="'+esc(set().base.ac||'')+'" placeholder="自動" style="width:6em"> kg</div>';
+  h+='<div class="row" style="margin:8px 0"><label for="s-ac">バイセップスカール</label><input class="plain" type="number" step="0.5" id="s-ac" value="'+esc(set().base.ac||'')+'" placeholder="自動" style="width:6em"> kg</div>';
   h+='<p class="note">開始時の重さは空欄なら、3週目以降で最初に10回できた重さを使います。</p><button type="button" class="btn" data-a="saveset">設定を保存</button></div>';
   h+='<div class="card"><h3>'+esc(uid)+' のアカウント</h3><div class="row" style="margin:8px 0"><label for="p-old" class="tag">今の暗証番号</label><input id="p-old" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" style="width:9em;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink)"><label for="p-new" class="tag">新しい暗証番号</label><input id="p-new" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" style="width:9em;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink)"></div><button type="button" class="btn" data-a="pinchg">暗証番号を変える</button>';
   h+='<div class="row" style="margin-top:10px"><button type="button" class="btn" data-a="users">名前を切り替える</button><button type="button" class="btn" data-a="forget" data-u="'+esc(uid)+'">ログアウト</button></div></div>';
@@ -362,12 +364,12 @@ function renderPlan(){
 function renderGoal(){
   const a=attend(),c=goalOf('cp'),r=goalOf('ac');
   const box=(t,x)=>'<div class="card focus"><h3>'+t+'</h3>'+(x.base?'<div class="bar"><u style="width:'+x.pct+'%"></u></div><div class="row" style="justify-content:space-between"><span class="kv">開始<br><b>'+x.base+'kg</b></span><span class="kv">今の10回<br><b>'+(x.cur??'-')+'kg</b></span><span class="kv">目標<br><b>'+x.target+'kg</b></span></div><p class="note">開始の重さ：'+x.baseFrom+'。あと '+(x.cur!==null?Math.max(0,+(x.target-x.cur).toFixed(1)):x.target)+'kg。</p>':'<p class="note">3週目以降、最初に10回できた重さが開始の重さになります（予定タブの設定で直接入れることも可）。</p>')+'</div>';
-  let h='<h2>目標の進み具合</h2><div class="big">'+box('チェストプレス 10回重量を1.5倍',c)+box('アームカール 10回重量を1.5倍',r)+'</div>';
+  let h='<h2>目標の進み具合</h2><div class="big">'+box('チェストプレス 10回重量を1.5倍',c)+box('バイセップスカール 10回重量を1.5倍',r)+'</div>';
   const need=Math.max(0,NEED-a.n);
   h+='<div class="card"><h3>通った回数 24回中20回以上</h3><div class="bar"><u style="width:'+Math.min(100,a.n/NEED*100)+'%"></u></div><div class="row" style="justify-content:space-between"><span class="kv">通った<br><b>'+a.n+'回</b></span><span class="kv">予定どおりなら今ごろ<br><b>'+a.pace+'回</b></span><span class="kv">20回まで<br><b>あと'+need+'回</b></span></div><p class="note">休めるのは12週間で4回まで。'+(a.n<a.pace?'予定より '+(a.pace-a.n)+'回少なめです。':'')+'</p></div>';
-  h+='<div class="card"><h3>目標</h3><ul style="margin:6px 0;padding-left:1.2em;font-size:15px"><li>筋肉をつける。胸と腕を重点に、全身も鍛える</li><li>週2回、1回60分、3か月（12週間）</li><li>チェストプレスとアームカールで、10回上がる重さを開始時の1.5倍</li><li>24回中20回以上通う</li><li>最初の2週間は軽めでフォームを覚える</li></ul></div>';
+  h+='<div class="card"><h3>目標</h3><ul style="margin:6px 0;padding-left:1.2em;font-size:15px"><li>筋肉をつける。胸と腕を重点に、全身も鍛える</li><li>週2回、1回60分、3か月（12週間）</li><li>チェストプレスとバイセップスカールで、10回上がる重さを開始時の1.5倍</li><li>24回中20回以上通う</li><li>最初の2週間は軽めでフォームを覚える</li></ul></div>';
   const ex=['cp','ac'];
-  h+='<div class="card"><h3>10回重量の記録</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th style="text-align:left">日付</th><th>チェストプレス</th><th>アームカール</th></tr></thead><tbody>';
+  h+='<div class="card"><h3>10回重量の記録</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th style="text-align:left">日付</th><th>チェストプレス</th><th>バイセップスカール</th></tr></thead><tbody>';
   const rows=logs().filter(l=>ex.some(k=>l.ex?.[k])).map(l=>{const best=k=>{const s=(l.ex[k]||[]).filter(x=>x.w!==''&&+x.r>=10).map(x=>+x.w);return s.length?Math.max(...s)+'kg':'-'};return '<tr><td>'+md(l.date)+'</td><td style="text-align:center">'+best('cp')+'</td><td style="text-align:center">'+best('ac')+'</td></tr>'});
   h+=(rows.length?rows.join(''):'<tr><td colspan="3" class="note">まだ記録がありません</td></tr>')+'</tbody></table></div></div>';
   $('v-goal').innerHTML=h;
@@ -424,7 +426,7 @@ function ask(t,ok,lab){const d=document.createElement('div');d.className='dlg';d
 
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?'':String(+n.toFixed(2))};
 
-document.addEventListener('input',e=>{if(e.target.closest('#v-today'))readDraft()});
+document.addEventListener('input',e=>{if(e.target.id==='pk-q'){filterPicker();return}if(e.target.closest('#v-today'))readDraft()});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a==='users'){readDraft();ui.tab='user';render();scrollTo(0,0);checkReg();return}
