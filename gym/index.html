@@ -52,7 +52,9 @@ h3{font-size:17px;margin:0}
 .adv{background:var(--acc2);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}
 .adv b{color:var(--acc)}
 .sets{display:grid;gap:6px}
-.set{display:grid;grid-template-columns:2.2em minmax(0,1.4fr) minmax(0,1fr);gap:6px;align-items:center}
+.set{display:grid;grid-template-columns:2em minmax(0,1.5fr) minmax(0,1fr) 44px;gap:6px;align-items:center}
+.ok{height:44px;border:1px solid var(--line);border-radius:8px;background:var(--steel);color:var(--sub);font:inherit;font-size:18px;font-weight:900}
+.ok[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
 .set>span{font-size:13px;color:var(--sub)}
 .num{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .num input{width:100%;border:0;text-align:center;font:inherit;font-size:16px;height:44px;background:transparent;color:var(--ink)}
@@ -252,7 +254,8 @@ function renderHero(){
 function setRow(k,i,v){
   return '<div class="set"><span>'+(i+1)+'セット</span>'+
   '<div class="num"><button type="button" data-a="wm" data-k="'+k+'" data-i="'+i+'" aria-label="重さを下げる">−</button><input id="w-'+k+'-'+i+'" inputmode="decimal" value="'+esc(v.w)+'" placeholder="重さ" aria-label="'+EX[k].n+' '+(i+1)+'セット目の重さ"><small>kg</small><button type="button" data-a="wp" data-k="'+k+'" data-i="'+i+'" aria-label="重さを上げる">＋</button></div>'+
-  '<div class="num"><input id="r-'+k+'-'+i+'" inputmode="numeric" value="'+esc(v.r)+'" placeholder="'+esc(v.ph)+'" aria-label="'+EX[k].n+' '+(i+1)+'セット目の回数"><small>回</small></div></div>';
+  '<div class="num"><input id="r-'+k+'-'+i+'" inputmode="numeric" value="'+esc(v.r)+'" placeholder="'+esc(v.ph)+'" aria-label="'+EX[k].n+' '+(i+1)+'セット目の回数"><small>回</small></div>'+
+  '<button type="button" class="ok" data-a="done" data-k="'+k+'" data-i="'+i+'" aria-pressed="'+(v.r!==''?'true':'false')+'" aria-label="'+EX[k].n+' '+(i+1)+'セット目を記録に入れる">✓</button></div>';
 }
 
 function newDraft(slot,log){
@@ -323,7 +326,7 @@ function renderToday(){
   for(const k in dr.cx)h+='<div class="card"><div class="cardio"><div><h3>有酸素：'+EX[k].n+'</h3><span class="tag">（追加）</span> <button type="button" class="btn small" data-a="uncx" data-k="'+k+'">外す</button></div><div class="num"><input id="cx-'+k+'" inputmode="numeric" value="'+esc(dr.cx[k])+'" aria-label="'+EX[k].n+'の分"><small>分</small></div></div></div>';
   h+=pickerHtml(dr,D.list);
   h+='<label for="d-note" class="tag">メモ（体調、座席の高さなど）</label><textarea id="d-note">'+esc(dr.note)+'</textarea>';
-  h+='<p class="note">入れたセットだけ保存されます。空のセットは数えません。</p>';
+  h+='<p class="note">回数が入ったセットだけ保存されます。目安どおりにできたら ✓ を押すと回数が入ります。</p>';
   h+='<button type="button" class="btn main" data-a="save">記録を保存</button>';
   if(ui.editId||ui.slot!==null)h+='<div class="row" style="margin-top:10px;justify-content:center"><button type="button" class="btn small" data-a="cancel">次の予定に戻る</button>'+(ui.editId?'<button type="button" class="btn small danger" data-a="remove">この記録を消す</button>':'')+'</div>';
   v.innerHTML=h;
@@ -382,7 +385,7 @@ function renderHist(){
   h+='<div class="hist">';
   for(const l of L){const s=SLOTS[l.slot];
     const cxi=Object.keys(l.cx||{}).filter(k=>EX[k]).map(k=>'<li>'+EX[k].n+' '+esc(l.cx[k])+'分</li>').join('');
-    const items=cxi+Object.keys(l.ex||{}).filter(k=>EX[k]).map(k=>{const v=l.ex[k].filter(x=>x.w!==''&&x.r!=='');return v.length?'<li>'+EX[k].n+'：'+v.map(x=>esc(x.w)+'kg×'+esc(x.r)).join('、')+'</li>':''}).join('');
+    const items=cxi+Object.keys(l.ex||{}).filter(k=>EX[k]).map(k=>{const v=l.ex[k].filter(x=>x.r!=='');return v.length?'<li>'+EX[k].n+'：'+v.map(x=>(x.w===''?'–':esc(x.w))+'kg×'+esc(x.r)).join('、')+'</li>':''}).join('');
     h+='<div class="card"><div class="row" style="justify-content:space-between"><h3>'+md(l.date)+'　'+(s?s.w+'週目 '+s.d+'の日':'')+'</h3><button type="button" class="btn small" data-a="edit" data-id="'+esc(l.id)+'">直す</button></div><ul>'+(l.warm?.m?'<li>'+EX[l.warm.k]?.n+' '+esc(l.warm.m)+'分</li>':'')+items+(l.cool?.m?'<li>'+EX[l.cool.k]?.n+' '+esc(l.cool.m)+'分</li>':'')+'</ul>'+(l.note?'<p class="note" style="margin:0">メモ：'+esc(l.note)+'</p>':'')+'</div>';
   }
   $('v-hist').innerHTML=h+'</div>';
@@ -426,7 +429,7 @@ function ask(t,ok,lab){const d=document.createElement('div');d.className='dlg';d
 
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?'':String(+n.toFixed(2))};
 
-document.addEventListener('input',e=>{if(e.target.id==='pk-q'){filterPicker();return}if(e.target.closest('#v-today'))readDraft()});
+document.addEventListener('input',e=>{if(e.target.id==='pk-q'){filterPicker();return}if(e.target.closest('#v-today')){readDraft();const m=/^r-(.+)-(\d+)$/.exec(e.target.id);if(m){const b=document.querySelector('[data-a=done][data-k="'+m[1]+'"][data-i="'+m[2]+'"]');if(b)b.setAttribute('aria-pressed',e.target.value.trim()!==''?'true':'false')}}});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a==='users'){readDraft();ui.tab='user';render();scrollTo(0,0);checkReg();return}
@@ -445,6 +448,7 @@ document.addEventListener('click',e=>{
   if(a==='add'){readDraft();const arr=ui.draft.ex[k],l=arr[arr.length-1];arr.push({w:l?l.w:'',r:'',ph:l?l.ph:'10'});saveDraft();renderToday();return}
   if(a==='del'){readDraft();ui.draft.ex[k].pop();saveDraft();renderToday();return}
   if(a==='save'){readDraft();saveLog();return}
+  if(a==='done'){readDraft();const x=ui.draft.ex[k][i];if(x.r===''){x.r=x.ph||'10'}else{x.r=''}const r=$('r-'+k+'-'+i);if(r)r.value=x.r;b.setAttribute('aria-pressed',x.r!==''?'true':'false');saveDraft();return}
   if(a==='pick-ex'){readDraft();addExtra(k);saveDraft();renderToday();const c=$(EX[k].c?'cx-'+k:'sets-'+k);if(c&&c.scrollIntoView)c.scrollIntoView({block:'center'});toast(EX[k].n+' を追加しました');return}
   if(a==='unextra'){readDraft();ui.draft.extra=ui.draft.extra.filter(x=>x!==k);delete ui.draft.ex[k];saveDraft();renderToday();return}
   if(a==='uncx'){readDraft();delete ui.draft.cx[k];saveDraft();renderToday();return}
@@ -458,13 +462,16 @@ document.addEventListener('click',e=>{
     S.settings=s2;cache();S.setPend=true;cache();sync();render();toast('設定を保存しました');return}
 });
 
-function saveLog(){
+function saveLog(force){
   const dr=ui.draft;
   const ex={};let any=false;
-  for(const k in dr.ex){const v=dr.ex[k].map(x=>({w:num(x.w),r:num(x.r)})).filter(x=>x.w!==''&&x.r!=='');if(v.length){ex[k]=v;any=true}}
+  let nsets=0;
+  for(const k in dr.ex){const v=dr.ex[k].map(x=>({w:num(x.w),r:num(x.r)})).filter(x=>x.r!=='');if(v.length){ex[k]=v;any=true;nsets+=v.length}}
   const wm=num(dr.warm.m),cm=num(dr.cool.m);
   const cx={};for(const k in (dr.cx||{})){const m=num(dr.cx[k]);if(m){cx[k]=+m;any=true}}
-  if(!any&&!wm&&!cm){toast('重さと回数を1セット以上入れてください');return}
+  let part=0;for(const k in dr.ex)for(const x of dr.ex[k])if(num(x.w)!==''&&num(x.r)==='')part++;
+  if(!any&&!wm&&!cm){toast('回数を入れるか ✓ を押したセットがありません');return}
+  if(!force&&nsets===0&&part>0){ask('回数が入ったセットがありません。重さだけのセットは保存されません。各セットの ✓ を押すか回数を入れてください。このまま有酸素だけ保存しますか？',()=>saveLog(true),'有酸素だけ保存');return}
   const id=ui.editId||('s'+Date.now().toString(36));
   const old=S.logs[id];
   const l={id,slot:dr.slot,date:dr.date,warm:{k:dr.warm.k,m:wm},cool:{k:dr.cool.k,m:cm},ex,cx,note:dr.note.slice(0,500),at:old?.at||new Date().toISOString(),edited:old?new Date().toISOString():null};
@@ -472,7 +479,7 @@ function saveLog(){
   const s=SLOTS[dr.slot];
   ui.slot=null;ui.editId=null;ui.draft=null;saveDraft();
   ui.tab='goal';render();scrollTo(0,0);
-  toast(s.w+'週目 '+s.d+'の日を保存しました');
+  toast(s.w+'週目 '+s.d+'の日を保存しました（'+nsets+'セット）'+(part?'。回数のない'+part+'セットは入れていません':''));
 }
 function removeLog(id){if(!S.logs[id])return;delete S.logs[id];delete S.pend[id];S.del[id]=1;cache();sync()}
 
