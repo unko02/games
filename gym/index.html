@@ -91,6 +91,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .kv{font-size:14px;color:var(--sub)}
 .kv b{color:var(--ink);font-size:20px}
 .hist{display:grid;gap:10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cw{text-align:center;font-size:13px;color:var(--sub)}
+.cd{min-height:56px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--sub);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:4px 0}
+.cd span{font-size:13px}.cd b{font-size:18px;line-height:1.1;color:#fff}.cd small{font-size:10px;color:#fff}
+.cd.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.cd.today{outline:2px solid var(--ink);outline-offset:-2px}
+.cd.sel{box-shadow:0 0 0 3px var(--ok)}
+.cd[disabled]{opacity:1}
 .hist .card h3{font-size:16px}
 .hist ul{margin:6px 0;padding-left:1.2em;font-size:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw}
@@ -105,21 +113,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <body>
 <header><b>船橋ジム記録</b><button type="button" id="who" data-a="users" class="btn small" style="min-height:30px;background:transparent;color:inherit;border-color:currentColor" hidden></button><small id="storeMini"></small></header>
 <div class="hero">
-  <h1 id="heroTitle">胸と腕に筋肉をつける12週間</h1>
+  <h1 id="heroTitle">ライフフィット船橋で週2回</h1>
   <p id="heroSub">週2回・60分、ライフフィット船橋店のマシンだけ</p>
   <div class="goals" id="goals"></div>
 </div>
 <nav>
   <button id="t-today" aria-current="true">今日</button>
   <button id="t-plan">予定</button>
-  <button id="t-goal">目標</button>
+  <button id="t-cal">カレンダー</button>
   <button id="t-hist">記録</button>
 </nav>
 <main>
   <section id="v-user" hidden></section>
   <section id="v-today"></section>
   <section id="v-plan" hidden></section>
-  <section id="v-goal" hidden></section>
+  <section id="v-cal" hidden></section>
   <section id="v-hist" hidden></section>
   <p class="store" id="store">読み込み中…</p>
 </main>
@@ -167,7 +175,7 @@ const PH=[
   {from:1,to:2,name:'フォーム習得',sets:2,fsets:2,target:12,reps:'12〜15回',rest:'60〜90秒',tip:'15回がラクにできる軽さで。あと5回はできる重さにして、動きをゆっくり覚える。'},
   {from:3,to:6,name:'基礎づくり',sets:3,fsets:3,target:10,reps:'10回',rest:'90秒',tip:'10回目がきつい重さで3セット。2回続けて全セット10回できたら1段上げる。'},
   {from:7,to:11,name:'強化',sets:3,fsets:4,target:10,reps:'8〜10回',rest:'90秒〜2分',tip:'チェストプレスとバイセップスカールは4セット。10回できたら1段上げる流れを続ける。'},
-  {from:12,to:12,name:'仕上げ・測定',sets:3,fsets:3,target:10,reps:'10回',rest:'2分',tip:'Bの日に、チェストプレスとバイセップスカールで10回上がる一番重い重さを測る。'}
+  {from:12,to:12,name:'仕上げ',sets:3,fsets:3,target:10,reps:'10回',rest:'2分',tip:'12週目。これまでの重さでフォームを確かめ、次の12週に向けて記録を残す。'}
 ];
 const WEEKS=12,TOTAL=24,NEED=20;
 const phase=w=>PH.find(p=>w>=p.from&&w<=p.to)||PH[PH.length-1];
@@ -221,16 +229,6 @@ function advise(k,w,exclude){
   return{w:lw,msg:'同じ '+lw+'kg で全セット'+tg+'回を目指す。'};
 }
 
-/* ---------- 目標 ---------- */
-function goalOf(k){
-  const b=set().base[k];let base=b?+b:null,baseFrom=b?'設定値':'';
-  const h=exHistory(k);
-  if(!base){const e=h.find(e=>{const s=SLOTS[e.l.slot];return s&&s.w>=3&&e.s.some(x=>x.r>=10)});if(e){base=Math.max(...e.s.filter(x=>x.r>=10).map(x=>x.w));baseFrom='3週目以降の最初の記録'}}
-  let cur=null;for(const e of h)for(const x of e.s)if(x.r>=10&&(cur===null||x.w>cur))cur=x.w;
-  const target=base?+(base*1.5).toFixed(1):null;
-  const pct=base&&cur!==null?Math.max(0,Math.min(100,(cur-base)/(target-base)*100)):0;
-  return{base,baseFrom,cur,target,pct};
-}
 function attend(){
   const n=logs().filter(l=>SLOTS[l.slot]).length;
   const t=new Date();t.setHours(0,0,0,0);
@@ -241,16 +239,16 @@ function attend(){
 
 /* ---------- 描画 ---------- */
 const $=id=>document.getElementById(id);
+function daySets(l){let n=0;for(const k in (l.ex||{}))n+=(l.ex[k]||[]).filter(x=>x.r!=='').length;return n}
+function dayCardio(l){let n=0;if(l.warm&&(l.warm.m||l.warm.km))n++;if(l.cool&&(l.cool.m||l.cool.km))n++;for(const k in (l.cx||{}))n++;return n}
+function byDate(){const m={};for(const l of logs()){const x=m[l.date]||(m[l.date]={sets:0,cardio:0,logs:[]});x.sets+=daySets(l);x.cardio+=dayCardio(l);x.logs.push(l)}return m}
+function last30(){const t=new Date();t.setHours(0,0,0,0);const from=ymd(addD(t,-29));let sets=0,days=0;const m=byDate();for(const d in m)if(d>=from&&d<=ymd(t)){sets+=m[d].sets;days++}return{sets,days}}
 function renderHero(){
-  const a=attend(),c=goalOf('cp'),r=goalOf('ac');
-  const g=(lab,big,pct,sub)=>'<div class="g"><span>'+lab+'</span><strong>'+big+'</strong><i><u style="width:'+pct+'%"></u></i><em>'+sub+'</em></div>';
-  const gw=(x)=>x.base?(x.cur??'-')+'<small style="font-size:14px">/'+x.target+'kg</small>':'未測定';
-  $('goals').innerHTML=
-    g('チェストプレス',gw(c),c.pct,c.base?'開始 '+c.base+'kg の1.5倍':'3週目から測定')+
-    g('バイセップスカール',gw(r),r.pct,r.base?'開始 '+r.base+'kg の1.5倍':'3週目から測定')+
-    g('通った回数',a.n+'<small style="font-size:14px">/'+NEED+'回</small>',Math.min(100,a.n/NEED*100),'24回中20回以上');
+  const a=attend(),l3=last30(),nx=nextSlot();
+  const g=(lab,big,sub)=>'<div class="g"><span>'+lab+'</span><strong>'+big+'</strong><em>'+sub+'</em></div>';
+  $('goals').innerHTML=g('直近30日のセット',l3.sets,'筋トレの合計')+g('直近30日に通った日',l3.days+'<small style="font-size:14px">日</small>','')+g('次のメニュー',nx?nx.w+'週目 '+nx.d:'終了',nx?DAY[nx.d].t.slice(2):'');
   const w=Math.max(1,Math.min(WEEKS,a.w));
-  $('heroSub').textContent=a.w<1?'開始は '+md(set().start)+'。週2回・60分、ライフフィット船橋店のマシンだけ':a.w>WEEKS?'12週間のプログラム終了':w+'週目（'+phase(w).name+'）・週2回60分・ライフフィット船橋店のマシンだけ';
+  $('heroSub').textContent=a.w<1?'開始は '+md(set().start)+'。週2回・60分、ライフフィット船橋店のマシンだけ':a.w>WEEKS?'12週間のメニュー終了':w+'週目（'+phase(w).name+'）・週2回60分・ライフフィット船橋店のマシンだけ';
 }
 
 function setRow(k,i,v){
@@ -299,8 +297,7 @@ function addExtra(k){
 }
 function exCard(k,s,extra){
   const e=EX[k],a=advise(k,s.w,ui.editId),dr=ui.draft;
-  if(s.w===12&&s.d==='B'&&e.g&&!extra)a.msg='<b>測定日</b>：軽めで2回ほど慣らしたあと、10回上がる一番重い重さを探す。10回できた一番重い重さを記録。';
-  let h='<div class="card'+(e.g?' focus':'')+'"><div class="top"><h3>'+e.n+'</h3>'+(e.g?'<span class="star">目標種目</span>':'')+(extra?'<span class="tag">（追加）</span>':'')+'<span class="tag">'+e.p+(e.m?'・マシン：'+e.m:'')+'</span></div>';
+  let h='<div class="card"><div class="top"><h3>'+e.n+'</h3>'+(extra?'<span class="tag">（追加）</span>':'')+'<span class="tag">'+e.p+(e.m?'・マシン：'+e.m:'')+'</span></div>';
   h+='<div class="adv">'+a.msg+'</div><div class="sets" id="sets-'+k+'">'+dr.ex[k].map((x,i)=>setRow(k,i,x)).join('')+'</div>';
   h+='<div class="row" style="margin-top:6px"><button type="button" class="btn small" data-a="add" data-k="'+k+'">＋セットを足す</button>'+(dr.ex[k].length>1?'<button type="button" class="btn small" data-a="del" data-k="'+k+'">最後のセットを消す</button>':'')+(extra?'<button type="button" class="btn small" data-a="unextra" data-k="'+k+'">この種目を外す</button>':'')+'</div></div>';
   return h;
@@ -332,7 +329,7 @@ function cardioCard(role,o){
 function renderToday(){
   const v=$('v-today');
   let slot=ui.slot;
-  if(slot===null){const n=nextSlot();if(!n){v.innerHTML='<h2>24回すべて記録済み</h2><p class="note">12週間のプログラムが終わりました。目標タブで結果を確認できます。</p>';return}slot=n.i}
+  if(slot===null){const n=nextSlot();if(!n){v.innerHTML='<h2>24回すべて記録済み</h2><p class="note">12週間のプログラムが終わりました。カレンダーと記録で振り返れます。</p>';return}slot=n.i}
   const s=SLOTS[slot],p=phase(s.w),D=DAY[s.d];
   if(!ui.draft||ui.draft.slot!==slot)ui.draft=newDraft(slot,ui.editId?S.logs[ui.editId]:null);
   const dr=ui.draft;
@@ -364,53 +361,53 @@ function renderPlan(){
       h+='<div class="wk"><div><b>'+w+'週</b>'+(ws.getMonth()+1)+'/'+ws.getDate()+'〜</div>';
       for(const d of['A','B']){
         const s=SLOTS.find(x=>x.w===w&&x.d===d),l=m[s.i];
-        h+='<button type="button" class="slot'+(l?' done':'')+(nx&&nx.i===s.i?' next':'')+'" data-a="open" data-s="'+s.i+'"><b>'+d+'の日</b><span>'+(l?md(l.date)+' 済':(nx&&nx.i===s.i?'次はこれ':(w===12&&d==='B'?'測定日':'未')))+'</span></button>';
+        h+='<button type="button" class="slot'+(l?' done':'')+(nx&&nx.i===s.i?' next':'')+'" data-a="open" data-s="'+s.i+'"><b>'+d+'の日</b><span>'+(l?md(l.date)+' 済':(nx&&nx.i===s.i?'次はこれ':'未'))+'</span></button>';
       }
       h+='</div>';
     }
   }
   h+='</div><h2 style="margin-top:22px">メニューの中身（約60分）</h2><div class="menu">';
   for(const d of['A','B']){const D=DAY[d];
-    h+='<div class="card"><h3>'+esc(D.t)+'</h3><ol><li>'+EX[D.warm[0]].n+' '+D.warm[1]+'分</li>'+D.list.map(k=>'<li>'+EX[k].n+(EX[k].g?' <span class="star">目標</span>':'')+'</li>').join('')+'<li>'+EX[D.cool[0]].n+' '+D.cool[1]+'分</li></ol></div>';}
+    h+='<div class="card"><h3>'+esc(D.t)+'</h3><ol><li>'+EX[D.warm[0]].n+' '+D.warm[1]+'分</li>'+D.list.map(k=>'<li>'+EX[k].n+'</li>').join('')+'<li>'+EX[D.cool[0]].n+' '+D.cool[1]+'分</li></ol></div>';}
   h+='</div><div class="card"><h3>船橋店のマシン（30種類）</h3><p class="note">予定にないマシンも、今日タブの「ほかのマシンも記録する」から記録できます。</p>'+GROUPS.map(([g,ks])=>'<p style="margin:6px 0"><b>'+g+'：</b>'+ks.map(k=>EX[k].n).join('、')+'</p>').join('')+'</div>';
   h+='<div class="card"><h3>重さの決め方</h3><ol style="margin:6px 0 0;padding-left:1.3em;font-size:15px"><li>1〜2週目は15回ラクにできる軽さでフォームを覚える。</li><li>3週目から、10回目がきつい重さで。</li><li>2回続けて全セット10回できたら、次は1段（ピン1つ）上げる。</li><li>2回続けて8回に届かなかったら1段下げる。</li><li>痛みが出る動きはやめて、スタッフに聞く。</li></ol></div>';
   h+='<div class="card"><h3>設定</h3><div class="row" style="margin:8px 0"><label for="s-start">開始日（1週目の月曜）</label><input type="date" id="s-start" value="'+esc(set().start)+'"></div>';
   h+='<div class="row" style="margin:8px 0"><label for="s-step">1段の重さ</label><input class="plain" type="number" step="0.5" min="0.5" id="s-step" value="'+esc(set().step)+'" style="width:6em"> kg（＋−ボタンの幅）</div>';
-  h+='<div class="row" style="margin:8px 0"><label for="s-cp">開始時の10回重量 チェストプレス</label><input class="plain" type="number" step="0.5" id="s-cp" value="'+esc(set().base.cp||'')+'" placeholder="自動" style="width:6em"> kg</div>';
-  h+='<div class="row" style="margin:8px 0"><label for="s-ac">バイセップスカール</label><input class="plain" type="number" step="0.5" id="s-ac" value="'+esc(set().base.ac||'')+'" placeholder="自動" style="width:6em"> kg</div>';
-  h+='<p class="note">開始時の重さは空欄なら、3週目以降で最初に10回できた重さを使います。</p><button type="button" class="btn" data-a="saveset">設定を保存</button></div>';
+  h+='<button type="button" class="btn" data-a="saveset">設定を保存</button></div>';
   h+='<div class="card"><h3>'+esc(uid)+' のアカウント</h3><div class="row" style="margin:8px 0"><label for="p-old" class="tag">今の暗証番号</label><input id="p-old" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" style="width:9em;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink)"><label for="p-new" class="tag">新しい暗証番号</label><input id="p-new" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" style="width:9em;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink)"></div><button type="button" class="btn" data-a="pinchg">暗証番号を変える</button>';
   h+='<div class="row" style="margin-top:10px"><button type="button" class="btn" data-a="users">名前を切り替える</button><button type="button" class="btn" data-a="forget" data-u="'+esc(uid)+'">ログアウト</button></div></div>';
   h+='<div class="card"><h3>記録のコピーと取り込み</h3><p class="note">バックアップや、ほかの記録からの移し替えに使います。取り込みは、同じ記録がない分だけ足します。</p><div class="row"><button type="button" class="btn" data-a="export">記録をコピー</button><button type="button" class="btn" data-a="import">下の欄から取り込む</button></div><textarea id="io" style="margin-top:8px" placeholder="コピーした記録をここに貼り付け"></textarea></div>';
   $('v-plan').innerHTML=h;
 }
 
-function renderGoal(){
-  const a=attend(),c=goalOf('cp'),r=goalOf('ac');
-  const box=(t,x)=>'<div class="card focus"><h3>'+t+'</h3>'+(x.base?'<div class="bar"><u style="width:'+x.pct+'%"></u></div><div class="row" style="justify-content:space-between"><span class="kv">開始<br><b>'+x.base+'kg</b></span><span class="kv">今の10回<br><b>'+(x.cur??'-')+'kg</b></span><span class="kv">目標<br><b>'+x.target+'kg</b></span></div><p class="note">開始の重さ：'+x.baseFrom+'。あと '+(x.cur!==null?Math.max(0,+(x.target-x.cur).toFixed(1)):x.target)+'kg。</p>':'<p class="note">3週目以降、最初に10回できた重さが開始の重さになります（予定タブの設定で直接入れることも可）。</p>')+'</div>';
-  let h='<h2>目標の進み具合</h2><div class="big">'+box('チェストプレス 10回重量を1.5倍',c)+box('バイセップスカール 10回重量を1.5倍',r)+'</div>';
-  const need=Math.max(0,NEED-a.n);
-  h+='<div class="card"><h3>通った回数 24回中20回以上</h3><div class="bar"><u style="width:'+Math.min(100,a.n/NEED*100)+'%"></u></div><div class="row" style="justify-content:space-between"><span class="kv">通った<br><b>'+a.n+'回</b></span><span class="kv">予定どおりなら今ごろ<br><b>'+a.pace+'回</b></span><span class="kv">20回まで<br><b>あと'+need+'回</b></span></div><p class="note">休めるのは12週間で4回まで。'+(a.n<a.pace?'予定より '+(a.pace-a.n)+'回少なめです。':'')+'</p></div>';
-  h+='<div class="card"><h3>目標</h3><ul style="margin:6px 0;padding-left:1.2em;font-size:15px"><li>筋肉をつける。胸と腕を重点に、全身も鍛える</li><li>週2回、1回60分、3か月（12週間）</li><li>チェストプレスとバイセップスカールで、10回上がる重さを開始時の1.5倍</li><li>24回中20回以上通う</li><li>最初の2週間は軽めでフォームを覚える</li></ul></div>';
-  const ex=['cp','ac'];
-  h+='<div class="card"><h3>10回重量の記録</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th style="text-align:left">日付</th><th>チェストプレス</th><th>バイセップスカール</th></tr></thead><tbody>';
-  const rows=logs().filter(l=>ex.some(k=>l.ex?.[k])).map(l=>{const best=k=>{const s=(l.ex[k]||[]).filter(x=>x.w!==''&&+x.r>=10).map(x=>+x.w);return s.length?Math.max(...s)+'kg':'-'};return '<tr><td>'+md(l.date)+'</td><td style="text-align:center">'+best('cp')+'</td><td style="text-align:center">'+best('ac')+'</td></tr>'});
-  h+=(rows.length?rows.join(''):'<tr><td colspan="3" class="note">まだ記録がありません</td></tr>')+'</tbody></table></div></div>';
-  $('v-goal').innerHTML=h;
+function renderCal(){
+  const t=new Date();t.setHours(0,0,0,0);
+  const mk=ui.calM||ymd(t).slice(0,7);const [Y,M]=mk.split('-').map(Number);
+  const first=new Date(Y,M-1,1),days=new Date(Y,M,0).getDate(),lead=(first.getDay()+6)%7;
+  const m=byDate();let tot=0,td=0;
+  let h='<div class="row" style="justify-content:space-between;margin-bottom:8px"><button type="button" class="btn small" data-a="calm" data-d="-1" aria-label="前の月">‹ 前の月</button><h2 style="margin:0">'+Y+'年'+M+'月</h2><button type="button" class="btn small" data-a="calm" data-d="1" aria-label="次の月">次の月 ›</button></div>';
+  h+='<div class="cal">'+['月','火','水','木','金','土','日'].map(x=>'<div class="cw">'+x+'</div>').join('');
+  for(let i=0;i<lead;i++)h+='<div></div>';
+  for(let d=1;d<=days;d++){const ds=Y+'-'+pad(M)+'-'+pad(d),x=m[ds];if(x){tot+=x.sets;td++}
+    h+='<button type="button" class="cd'+(x?' on':'')+(ds===ymd(t)?' today':'')+(ds===ui.calD?' sel':'')+'" data-a="cald" data-d="'+ds+'"'+(x?'':' disabled')+'><span>'+d+'</span>'+(x?'<b>'+x.sets+'</b><small>セット</small>':'')+'</button>';}
+  h+='</div><p class="note">この月：'+td+'日・'+tot+'セット（筋トレ）。日付を押すと、その日の記録が出ます。</p>';
+  const sel=ui.calD&&m[ui.calD];
+  if(sel)h+='<h3 style="margin:14px 0 8px">'+md(ui.calD)+'の記録</h3><div class="hist">'+sel.logs.map(histCard).join('')+'</div>';
+  $('v-cal').innerHTML=h;
 }
 
-function renderHist(){
-  const L=logs().reverse();
-  let h='<h2>記録</h2>';
-  if(!L.length){$('v-hist').innerHTML=h+'<p class="note">まだ記録がありません。今日タブで最初の記録を入れると、ここに並びます。</p>';return}
-  h+='<div class="hist">';
-  for(const l of L){const s=SLOTS[l.slot];
+function histCard(l){const s=SLOTS[l.slot];let h='';
     const cdesc=o=>[o.m?esc(o.m)+'分':'',o.km?esc(o.km)+'km':'',o.sp?'時速'+esc(o.sp)+'km':''].filter(Boolean).join('・');
     const cxi=Object.keys(l.cx||{}).filter(k=>EX[k]).map(k=>{const v=l.cx[k];return '<li>'+EX[k].n+' '+cdesc(typeof v==='object'?v:{m:v})+'</li>'}).join('');
     const items=cxi+Object.keys(l.ex||{}).filter(k=>EX[k]).map(k=>{const v=l.ex[k].filter(x=>x.r!=='');return v.length?'<li>'+EX[k].n+'：'+v.map(x=>(x.w===''?'–':esc(x.w))+'kg×'+esc(x.r)).join('、')+'</li>':''}).join('');
     h+='<div class="card"><div class="row" style="justify-content:space-between"><h3>'+md(l.date)+'　'+(s?s.w+'週目 '+s.d+'の日':'')+'</h3><button type="button" class="btn small" data-a="edit" data-id="'+esc(l.id)+'">直す</button></div><ul>'+(l.warm&&(l.warm.m||l.warm.km)?'<li>アップ：'+EX[l.warm.k]?.n+' '+cdesc(l.warm)+'</li>':'')+items+(l.cool&&(l.cool.m||l.cool.km)?'<li>有酸素：'+EX[l.cool.k]?.n+' '+cdesc(l.cool)+'</li>':'')+'</ul>'+(l.note?'<p class="note" style="margin:0">メモ：'+esc(l.note)+'</p>':'')+'</div>';
-  }
-  $('v-hist').innerHTML=h+'</div>';
+  return h;
+}
+function renderHist(){
+  const L=logs().reverse();
+  let h='<h2>記録</h2>';
+  if(!L.length){$('v-hist').innerHTML=h+'<p class="note">まだ記録がありません。今日タブで最初の記録を入れると、ここに並びます。</p>';return}
+  $('v-hist').innerHTML=h+'<div class="hist">'+L.map(histCard).join('')+'</div>';
 }
 
 function renderUser(){
@@ -429,10 +426,10 @@ function render(){
   const pick=!uid||ui.tab==='user';
   document.querySelector('.hero').hidden=pick;document.querySelector('nav').hidden=pick;$('v-user').hidden=!pick;
   $('who').textContent=uid||'';$('who').hidden=!uid;
-  if(pick){for(const t of['today','plan','goal','hist'])$('v-'+t).hidden=true;renderUser();return}
+  if(pick){for(const t of['today','plan','cal','hist'])$('v-'+t).hidden=true;renderUser();return}
   renderHero();
-  for(const t of['today','plan','goal','hist']){$('v-'+t).hidden=ui.tab!==t;$('t-'+t).setAttribute('aria-current',ui.tab===t)}
-  ({today:renderToday,plan:renderPlan,goal:renderGoal,hist:renderHist})[ui.tab]();
+  for(const t of['today','plan','cal','hist']){$('v-'+t).hidden=ui.tab!==t;$('t-'+t).setAttribute('aria-current',ui.tab===t)}
+  ({today:renderToday,plan:renderPlan,cal:renderCal,hist:renderHist})[ui.tab]();
 }
 
 /* ---------- 入力 ---------- */
@@ -485,6 +482,8 @@ document.addEventListener('click',e=>{
   if(a==='add'){readDraft();const arr=ui.draft.ex[k],l=arr[arr.length-1];arr.push({w:l?l.w:'',r:'',ph:l?l.ph:'10'});saveDraft();renderToday();return}
   if(a==='del'){readDraft();ui.draft.ex[k].pop();saveDraft();renderToday();return}
   if(a==='save'){readDraft();saveLog();return}
+  if(a==='calm'){const t=new Date();const mk=ui.calM||ymd(t).slice(0,7);let [Y,M]=mk.split('-').map(Number);M+=+b.dataset.d;if(M<1){M=12;Y--}if(M>12){M=1;Y++}ui.calM=Y+'-'+pad(M);ui.calD=null;renderCal();return}
+  if(a==='cald'){ui.calD=b.dataset.d;renderCal();return}
   if(a==='done'){readDraft();const x=ui.draft.ex[k][i];x.done=!x.done;if(x.done&&x.r===''){x.r=x.ph||'10';const r=$('r-'+k+'-'+i);if(r)r.value=x.r}b.setAttribute('aria-pressed',x.done?'true':'false');saveDraft();return}
   if(a==='cdone'){readDraft();const o=ui.draft[b.dataset.r];o.done=!o.done;b.setAttribute('aria-pressed',o.done?'true':'false');saveDraft();return}
   if(a==='xdone'){readDraft();const o=ui.draft.cx[k];o.done=!o.done;b.setAttribute('aria-pressed',o.done?'true':'false');saveDraft();return}
@@ -496,8 +495,7 @@ document.addEventListener('click',e=>{
   if(a==='open'){const s=+b.dataset.s,l=bySlot()[s];ui.slot=s;ui.editId=l?l.id:null;ui.draft=null;ui.tab='today';saveDraft();render();scrollTo(0,0);return}
   if(a==='edit'){const l=S.logs[b.dataset.id];if(!l)return;ui.slot=l.slot;ui.editId=l.id;ui.draft=null;ui.tab='today';saveDraft();render();scrollTo(0,0);return}
   if(a==='saveset'){
-    const s2={start:$('s-start').value||set().start,step:+$('s-step').value||2.5,base:{}};
-    const cp=num($('s-cp').value),ac=num($('s-ac').value);if(cp)s2.base.cp=+cp;if(ac)s2.base.ac=+ac;
+    const s2={...S.settings,start:$('s-start').value||set().start,step:+$('s-step').value||2.5};
     S.settings=s2;cache();S.setPend=true;cache();sync();render();toast('設定を保存しました');return}
 });
 
@@ -515,7 +513,7 @@ function saveLog(){
   S.logs[id]=l;S.pend[id]=1;delete S.del[id];cache();sync();
   const s=SLOTS[dr.slot];
   ui.slot=null;ui.editId=null;ui.draft=null;saveDraft();
-  ui.tab='goal';render();scrollTo(0,0);
+  ui.tab='cal';ui.calM=dr.date.slice(0,7);ui.calD=dr.date;render();scrollTo(0,0);
   toast(s.w+'週目 '+s.d+'の日を保存しました（筋トレ'+nsets+'セット・有酸素'+nc+'件）');
 }
 function removeLog(id){if(!S.logs[id])return;delete S.logs[id];delete S.pend[id];S.del[id]=1;cache();sync()}
