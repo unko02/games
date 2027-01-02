@@ -68,7 +68,8 @@ textarea{width:100%;min-height:64px}
 .btn.small{min-height:36px;padding:0 10px;font-size:14px}
 .btn.danger{color:#c62828}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:6px}
+.cgrid.two{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
 .cardio{display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:8px;align-items:center}
 .weeks{display:grid;gap:8px}
 .wk{display:grid;grid-template-columns:4.2em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch}
@@ -256,31 +257,45 @@ function setRow(k,i,v){
   return '<div class="set"><span>'+(i+1)+'セット</span>'+
   '<div class="num"><button type="button" data-a="wm" data-k="'+k+'" data-i="'+i+'" aria-label="重さを下げる">−</button><input id="w-'+k+'-'+i+'" inputmode="decimal" value="'+esc(v.w)+'" placeholder="重さ" aria-label="'+EX[k].n+' '+(i+1)+'セット目の重さ"><small>kg</small><button type="button" data-a="wp" data-k="'+k+'" data-i="'+i+'" aria-label="重さを上げる">＋</button></div>'+
   '<div class="num"><input id="r-'+k+'-'+i+'" inputmode="numeric" value="'+esc(v.r)+'" placeholder="'+esc(v.ph)+'" aria-label="'+EX[k].n+' '+(i+1)+'セット目の回数"><small>回</small></div>'+
-  '<button type="button" class="ok" data-a="done" data-k="'+k+'" data-i="'+i+'" aria-pressed="'+(v.r!==''?'true':'false')+'" aria-label="'+EX[k].n+' '+(i+1)+'セット目を記録に入れる">✓</button></div>';
+  '<button type="button" class="ok" data-a="done" data-k="'+k+'" data-i="'+i+'" aria-pressed="'+(v.done?'true':'false')+'" aria-label="'+EX[k].n+' '+(i+1)+'セット目を記録に入れる">✓</button></div>';
 }
 
+/* 前回の記録（今日の初期値。✓なしで入れる） */
+function lastSets(k,ex){const L=logs().filter(l=>l.id!==ex);for(let i=L.length-1;i>=0;i--){const v=(L[i].ex?.[k]||[]).filter(x=>x.r!=='');if(v.length)return v}return null}
+function lastCardio(role,ex){const L=logs().filter(l=>l.id!==ex);for(let i=L.length-1;i>=0;i--){const o=L[i][role];if(o&&(o.m||o.km))return o}return null}
+function lastCx(k,ex){const L=logs().filter(l=>l.id!==ex);for(let i=L.length-1;i>=0;i--){const v=L[i].cx?.[k];if(v)return typeof v==='object'?v:{m:v}}return null}
+function setsFor(k,s,log){
+  const p=phase(s.w),n=EX[k].g?p.fsets:p.sets,tg=String(EX[k].hi?15:p.target);
+  const old=log?.ex?.[k];
+  if(old&&old.length)return old.map(x=>({w:String(x.w??''),r:String(x.r??''),ph:tg,done:true}));
+  const prev=lastSets(k,log?.id);
+  if(prev){const len=Math.max(n,prev.length);return Array.from({length:len},(_,i)=>{const x=prev[Math.min(i,prev.length-1)];return{w:String(x.w??''),r:String(x.r??''),ph:tg,done:false}})}
+  const a=advise(k,s.w,log?.id);
+  return Array.from({length:n},()=>({w:a.w===''?'':String(a.w),r:'',ph:tg,done:false}));
+}
+function cardioFor(role,D,log){
+  const o=log?.[role];
+  if(log&&o&&(o.m||o.km))return{k:o.k,m:String(o.m??''),km:String(o.km??''),sp:String(o.sp??''),done:true};
+  const prev=lastCardio(role,log?.id),def=D[role];
+  if(prev)return{k:prev.k,m:String(prev.m??''),km:String(prev.km??''),sp:String(prev.sp??''),done:false};
+  return{k:def[0],m:String(def[1]),km:'',sp:'',done:false};
+}
 function newDraft(slot,log){
-  const s=SLOTS[slot],p=phase(s.w),D=DAY[s.d];
-  const dr={slot,date:log?log.date:ymd(new Date()),warm:{k:log?.warm?.k||D.warm[0],m:String(log?.warm?.m??D.warm[1]),km:String(log?.warm?.km??''),sp:String(log?.warm?.sp??'')},cool:{k:log?.cool?.k||D.cool[0],m:String(log?.cool?.m??D.cool[1]),km:String(log?.cool?.km??''),sp:String(log?.cool?.sp??'')},ex:{},note:log?.note||''};
-  for(const k of D.list){
-    const a=advise(k,s.w,log?.id),n=EX[k].g?p.fsets:p.sets,tg=EX[k].hi?15:p.target;
-    const old=log?.ex?.[k]||[];
-    const len=Math.max(n,old.length);
-    dr.ex[k]=Array.from({length:len},(_,i)=>old[i]?{w:old[i].w,r:old[i].r,ph:String(tg)}:{w:a.w===''?'':String(a.w),r:'',ph:String(tg)});
-  }
+  const s=SLOTS[slot],D=DAY[s.d];
+  const dr={slot,date:log?log.date:ymd(new Date()),warm:cardioFor('warm',D,log),cool:cardioFor('cool',D,log),ex:{},note:log?.note||''};
+  for(const k of D.list)dr.ex[k]=setsFor(k,s,log);
   dr.extra=[];dr.cx={};
-  for(const k of Object.keys(log?.ex||{}))if(EX[k]&&!EX[k].c&&!D.list.includes(k)){const tg=EX[k].hi?15:p.target;dr.extra.push(k);dr.ex[k]=log.ex[k].map(x=>({w:x.w,r:x.r,ph:String(tg)}))}
-  for(const k of Object.keys(log?.cx||{}))if(EX[k]&&EX[k].c){const v=log.cx[k];dr.cx[k]=typeof v==='object'?{m:String(v.m??''),km:String(v.km??'')}:{m:String(v),km:''}}
+  for(const k of Object.keys(log?.ex||{}))if(EX[k]&&!EX[k].c&&!D.list.includes(k)){dr.extra.push(k);dr.ex[k]=setsFor(k,s,log)}
+  for(const k of Object.keys(log?.cx||{}))if(EX[k]&&EX[k].c){const v=log.cx[k];const o=typeof v==='object'?v:{m:v};dr.cx[k]={m:String(o.m??''),km:String(o.km??''),done:true}}
   return dr;
 }
 
 function addExtra(k){
-  const dr=ui.draft,s=SLOTS[dr.slot],p=phase(s.w);
-  if(EX[k].c){if(!(k in dr.cx))dr.cx[k]={m:'',km:''};return}
+  const dr=ui.draft,s=SLOTS[dr.slot];
+  if(EX[k].c){if(!(k in dr.cx)){const pv=lastCx(k,ui.editId);dr.cx[k]={m:pv?String(pv.m??''):'',km:pv?String(pv.km??''):'',done:false}}return}
   if(dr.ex[k])return;
-  const a=advise(k,s.w,ui.editId),tg=EX[k].hi?15:p.target;
   dr.extra=dr.extra||[];dr.extra.push(k);
-  dr.ex[k]=Array.from({length:p.sets},()=>({w:a.w===''?'':String(a.w),r:'',ph:String(tg)}));
+  dr.ex[k]=setsFor(k,s,null);
 }
 function exCard(k,s,extra){
   const e=EX[k],a=advise(k,s.w,ui.editId),dr=ui.draft;
@@ -312,7 +327,7 @@ function pickerHtml(dr,planned){
 const cnum=(id,v,u,lab,mode)=>'<div class="num"><input id="'+id+'" inputmode="'+(mode||'numeric')+'" value="'+esc(v)+'" aria-label="'+esc(lab)+'"><small>'+u+'</small></div>';
 function cardioCard(role,o){
   const t=role==='warm'?'最初のアップ':'最後の有酸素運動',tip=role==='warm'?'軽めに体を温める（5分前後）':'ランニングマシンなら早歩き（時速5〜6km、坂は0〜3%）';
-  return '<div class="card"><div class="top"><h3>'+t+'</h3><span class="tag">'+tip+'</span></div><div class="row" style="margin:8px 0"><label for="'+role+'-k" class="tag">マシン</label><select id="'+role+'-k">'+['run','bike','cross'].map(k=>'<option value="'+k+'"'+(o.k===k?' selected':'')+'>'+EX[k].n+'</option>').join('')+'</select></div><div class="cgrid">'+cnum(role+'-m',o.m,'分',t+'の分')+cnum(role+'-km',o.km,'km',t+'の距離','decimal')+cnum(role+'-sp',o.sp,'km/h',t+'の速度','decimal')+'</div></div>';
+  return '<div class="card"><div class="top"><h3>'+t+'</h3><span class="tag">'+tip+'</span></div><div class="row" style="margin:8px 0"><label for="'+role+'-k" class="tag">マシン</label><select id="'+role+'-k">'+['run','bike','cross'].map(k=>'<option value="'+k+'"'+(o.k===k?' selected':'')+'>'+EX[k].n+'</option>').join('')+'</select></div><div class="cgrid">'+cnum(role+'-m',o.m,'分',t+'の分')+cnum(role+'-km',o.km,'km',t+'の距離','decimal')+cnum(role+'-sp',o.sp,'km/h',t+'の速度','decimal')+'<button type="button" class="ok" data-a="cdone" data-r="'+role+'" aria-pressed="'+(o.done?'true':'false')+'" aria-label="'+t+'を記録に入れる">✓</button></div></div>';
 }
 function renderToday(){
   const v=$('v-today');
@@ -329,10 +344,10 @@ function renderToday(){
   for(const k of D.list)h+=exCard(k,s,false);
   for(const k of dr.extra)if(dr.ex[k])h+=exCard(k,s,true);
   h+=cardioCard('cool',dr.cool);
-  for(const k in dr.cx)h+='<div class="card"><div class="top"><h3>有酸素：'+EX[k].n+'</h3><span class="tag">（追加）</span><button type="button" class="btn small" data-a="uncx" data-k="'+k+'">外す</button></div><div class="cgrid">'+cnum('cx-'+k,dr.cx[k].m,'分',EX[k].n+'の分')+cnum('cxkm-'+k,dr.cx[k].km,'km',EX[k].n+'の距離','decimal')+'</div></div>';
+  for(const k in dr.cx)h+='<div class="card"><div class="top"><h3>有酸素：'+EX[k].n+'</h3><span class="tag">（追加）</span><button type="button" class="btn small" data-a="uncx" data-k="'+k+'">外す</button></div><div class="cgrid two">'+cnum('cx-'+k,dr.cx[k].m,'分',EX[k].n+'の分')+cnum('cxkm-'+k,dr.cx[k].km,'km',EX[k].n+'の距離','decimal')+'<button type="button" class="ok" data-a="xdone" data-k="'+k+'" aria-pressed="'+(dr.cx[k].done?'true':'false')+'" aria-label="'+EX[k].n+'を記録に入れる">✓</button></div></div>';
   h+=pickerHtml(dr,D.list);
   h+='<label for="d-note" class="tag">メモ（体調、座席の高さなど）</label><textarea id="d-note">'+esc(dr.note)+'</textarea>';
-  h+='<p class="note">回数が入ったセットだけ保存されます。目安どおりにできたら ✓ を押すと回数が入ります。</p>';
+  h+='<p class="note">✓ の付いたものだけ保存されます。前回の記録が入っているので、同じならそのまま ✓、変えたら自動で ✓ が付きます。</p>';
   h+='<button type="button" class="btn main" data-a="save">記録を保存</button>';
   if(ui.editId||ui.slot!==null)h+='<div class="row" style="margin-top:10px;justify-content:center"><button type="button" class="btn small" data-a="cancel">次の予定に戻る</button>'+(ui.editId?'<button type="button" class="btn small danger" data-a="remove">この記録を消す</button>':'')+'</div>';
   v.innerHTML=h;
@@ -425,19 +440,33 @@ function readDraft(){
   const dr=ui.draft;if(!dr||!$('d-date'))return;
   dr.date=$('d-date').value||dr.date;for(const r of['warm','cool']){const o=dr[r];o.k=$(r+'-k').value;o.m=$(r+'-m').value.trim();o.km=$(r+'-km').value.trim();o.sp=$(r+'-sp').value.trim()}dr.note=$('d-note').value;
   for(const k in dr.ex)dr.ex[k].forEach((x,i)=>{const w=$('w-'+k+'-'+i),r=$('r-'+k+'-'+i);if(w)x.w=w.value.trim();if(r)x.r=r.value.trim()});
-  for(const k in (dr.cx||{})){const c=$('cx-'+k),km=$('cxkm-'+k);if(c)dr.cx[k]={m:c.value.trim(),km:km?km.value.trim():''}}
+  for(const k in (dr.cx||{})){const c=$('cx-'+k),km=$('cxkm-'+k);if(c){dr.cx[k].m=c.value.trim();dr.cx[k].km=km?km.value.trim():''}}
   saveDraft();
 }
 const DK=()=>ukey()+'-draft';
 const saveDraft=()=>{if(!uid)return;try{localStorage.setItem(DK(),JSON.stringify({ui:{slot:ui.slot,editId:ui.editId},draft:ui.draft}))}catch(e){}};
-const loadDraft=()=>{ui.slot=null;ui.editId=null;ui.draft=null;try{const d=JSON.parse(localStorage.getItem(DK())||'null');if(d&&d.draft){ui.slot=d.ui.slot;ui.editId=d.ui.editId;ui.draft=d.draft}}catch(e){}};
+/* 前の版の下書きにも ✓ の状態を足す */
+function fixDraft(dr){
+  for(const k in (dr.ex||{}))for(const x of dr.ex[k])if(x.done===undefined)x.done=x.r!=='';
+  for(const r of['warm','cool']){const o=dr[r];if(o){if(o.done===undefined)o.done=false;o.km??='';o.sp??=''}}
+  for(const k in (dr.cx||{})){const v=dr.cx[k];dr.cx[k]=typeof v==='object'?{m:v.m??'',km:v.km??'',done:v.done??false}:{m:String(v),km:'',done:false}}
+  return dr;
+}
+const loadDraft=()=>{ui.slot=null;ui.editId=null;ui.draft=null;try{const d=JSON.parse(localStorage.getItem(DK())||'null');if(d&&d.draft){ui.slot=d.ui.slot;ui.editId=d.ui.editId;ui.draft=fixDraft(d.draft)}}catch(e){}};
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function ask(t,ok,lab){const d=document.createElement('div');d.className='dlg';d.innerHTML='<div><p></p><div class="row" style="justify-content:flex-end"><button class="btn" data-x="0">やめる</button><button class="btn main" style="width:auto" data-x="1">'+(lab||'消す')+'</button></div></div>';d.querySelector('p').textContent=t;d.onclick=e=>{const x=e.target.dataset.x;if(x===undefined&&e.target!==d)return;d.remove();if(x==='1')ok()};document.body.appendChild(d)}
 
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?'':String(+n.toFixed(2))};
 
-document.addEventListener('change',e=>{if(e.target.tagName==='SELECT'&&e.target.closest('#v-today'))readDraft()});
-document.addEventListener('input',e=>{if(e.target.id==='pk-q'){filterPicker();return}if(e.target.closest('#v-today')){readDraft();const m=/^r-(.+)-(\d+)$/.exec(e.target.id);if(m){const b=document.querySelector('[data-a=done][data-k="'+m[1]+'"][data-i="'+m[2]+'"]');if(b)b.setAttribute('aria-pressed',e.target.value.trim()!==''?'true':'false')}}});
+document.addEventListener('change',e=>{if(e.target.tagName==='SELECT'&&e.target.closest('#v-today')){readDraft();markField(e.target.id);saveDraft()}});
+/* 重さ・回数・分などを触ったら ✓ を自動で入れる */
+function markSet(k,i,fill){const x=ui.draft?.ex?.[k]?.[i];if(!x)return;x.done=true;if(fill&&x.r===''){x.r=x.ph||'10';const r=$('r-'+k+'-'+i);if(r)r.value=x.r}const b=document.querySelector('[data-a=done][data-k="'+k+'"][data-i="'+i+'"]');if(b)b.setAttribute('aria-pressed','true')}
+function markField(id){
+  let m=/^([wr])-(.+)-(\d+)$/.exec(id);if(m){markSet(m[2],+m[3],m[1]==='w');return}
+  m=/^(warm|cool)-(k|m|km|sp)$/.exec(id);if(m){ui.draft[m[1]].done=true;const b=document.querySelector('[data-a=cdone][data-r="'+m[1]+'"]');if(b)b.setAttribute('aria-pressed','true');return}
+  m=/^cx(?:km)?-(.+)$/.exec(id);if(m&&ui.draft.cx[m[1]]){ui.draft.cx[m[1]].done=true;const b=document.querySelector('[data-a=xdone][data-k="'+m[1]+'"]');if(b)b.setAttribute('aria-pressed','true')}
+}
+document.addEventListener('input',e=>{if(e.target.id==='pk-q'){filterPicker();return}if(e.target.closest('#v-today')){readDraft();markField(e.target.id);saveDraft()}});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a==='users'){readDraft();ui.tab='user';render();scrollTo(0,0);checkReg();return}
@@ -452,11 +481,13 @@ document.addEventListener('click',e=>{
   if(b.parentElement.tagName==='NAV'){readDraft();ui.tab=b.id.slice(2);render();scrollTo(0,0);return}
   const a=b.dataset.a;if(!a)return;
   const k=b.dataset.k,i=+b.dataset.i,st=set().step;
-  if(a==='wm'||a==='wp'){readDraft();const x=ui.draft.ex[k][i];const cur=parseFloat(x.w)||0;x.w=String(+Math.max(0,cur+(a==='wp'?st:-st)).toFixed(2));$('w-'+k+'-'+i).value=x.w;saveDraft();return}
+  if(a==='wm'||a==='wp'){readDraft();const x=ui.draft.ex[k][i];const cur=parseFloat(x.w)||0;x.w=String(+Math.max(0,cur+(a==='wp'?st:-st)).toFixed(2));$('w-'+k+'-'+i).value=x.w;markSet(k,i,true);saveDraft();return}
   if(a==='add'){readDraft();const arr=ui.draft.ex[k],l=arr[arr.length-1];arr.push({w:l?l.w:'',r:'',ph:l?l.ph:'10'});saveDraft();renderToday();return}
   if(a==='del'){readDraft();ui.draft.ex[k].pop();saveDraft();renderToday();return}
   if(a==='save'){readDraft();saveLog();return}
-  if(a==='done'){readDraft();const x=ui.draft.ex[k][i];if(x.r===''){x.r=x.ph||'10'}else{x.r=''}const r=$('r-'+k+'-'+i);if(r)r.value=x.r;b.setAttribute('aria-pressed',x.r!==''?'true':'false');saveDraft();return}
+  if(a==='done'){readDraft();const x=ui.draft.ex[k][i];x.done=!x.done;if(x.done&&x.r===''){x.r=x.ph||'10';const r=$('r-'+k+'-'+i);if(r)r.value=x.r}b.setAttribute('aria-pressed',x.done?'true':'false');saveDraft();return}
+  if(a==='cdone'){readDraft();const o=ui.draft[b.dataset.r];o.done=!o.done;b.setAttribute('aria-pressed',o.done?'true':'false');saveDraft();return}
+  if(a==='xdone'){readDraft();const o=ui.draft.cx[k];o.done=!o.done;b.setAttribute('aria-pressed',o.done?'true':'false');saveDraft();return}
   if(a==='pick-ex'){readDraft();addExtra(k);saveDraft();renderToday();const c=$(EX[k].c?'cx-'+k:'sets-'+k);if(c&&c.scrollIntoView)c.scrollIntoView({block:'center'});toast(EX[k].n+' を追加しました');return}
   if(a==='unextra'){readDraft();ui.draft.extra=ui.draft.extra.filter(x=>x!==k);delete ui.draft.ex[k];saveDraft();renderToday();return}
   if(a==='uncx'){readDraft();delete ui.draft.cx[k];saveDraft();renderToday();return}
@@ -470,25 +501,22 @@ document.addEventListener('click',e=>{
     S.settings=s2;cache();S.setPend=true;cache();sync();render();toast('設定を保存しました');return}
 });
 
-function saveLog(force){
+function saveLog(){
   const dr=ui.draft;
-  const ex={};let any=false;
-  let nsets=0;
-  for(const k in dr.ex){const v=dr.ex[k].map(x=>({w:num(x.w),r:num(x.r)})).filter(x=>x.r!=='');if(v.length){ex[k]=v;any=true;nsets+=v.length}}
-  const wm=num(dr.warm.m),cm=num(dr.cool.m);
-  const card=o=>({k:o.k,m:num(o.m),km:num(o.km),sp:num(o.sp)});
-  const cx={};for(const k in (dr.cx||{})){const m=num(dr.cx[k].m),km=num(dr.cx[k].km);if(m||km){cx[k]={m,km};any=true}}
-  let part=0;for(const k in dr.ex)for(const x of dr.ex[k])if(num(x.w)!==''&&num(x.r)==='')part++;
-  if(!any&&!wm&&!cm&&!num(dr.warm.km)&&!num(dr.cool.km)){toast('回数を入れるか ✓ を押したセットがありません');return}
-  if(!force&&nsets===0&&part>0){ask('回数が入ったセットがありません。重さだけのセットは保存されません。各セットの ✓ を押すか回数を入れてください。このまま有酸素だけ保存しますか？',()=>saveLog(true),'有酸素だけ保存');return}
+  const ex={};let nsets=0,nc=0;
+  for(const k in dr.ex){const v=dr.ex[k].filter(x=>x.done).map(x=>({w:num(x.w),r:num(x.r)})).filter(x=>x.r!=='');if(v.length){ex[k]=v;nsets+=v.length}}
+  const card=o=>{if(!o.done)return null;const c={k:o.k,m:num(o.m),km:num(o.km),sp:num(o.sp)};if(!c.m&&!c.km)return null;nc++;return c};
+  const warm=card(dr.warm),cool=card(dr.cool);
+  const cx={};for(const k in (dr.cx||{})){const o=dr.cx[k];if(!o.done)continue;const m=num(o.m),km=num(o.km);if(m||km){cx[k]={m,km};nc++}}
+  if(!nsets&&!nc){toast('✓ の付いた記録がありません。やった種目の ✓ を押すか、重さ・回数を入れてください');return}
   const id=ui.editId||('s'+Date.now().toString(36));
   const old=S.logs[id];
-  const l={id,slot:dr.slot,date:dr.date,warm:card(dr.warm),cool:card(dr.cool),ex,cx,note:dr.note.slice(0,500),at:old?.at||new Date().toISOString(),edited:old?new Date().toISOString():null};
+  const l={id,slot:dr.slot,date:dr.date,warm,cool,ex,cx,note:dr.note.slice(0,500),at:old?.at||new Date().toISOString(),edited:old?new Date().toISOString():null};
   S.logs[id]=l;S.pend[id]=1;delete S.del[id];cache();sync();
   const s=SLOTS[dr.slot];
   ui.slot=null;ui.editId=null;ui.draft=null;saveDraft();
   ui.tab='goal';render();scrollTo(0,0);
-  toast(s.w+'週目 '+s.d+'の日を保存しました（'+nsets+'セット）'+(part?'。回数のない'+part+'セットは入れていません':''));
+  toast(s.w+'週目 '+s.d+'の日を保存しました（筋トレ'+nsets+'セット・有酸素'+nc+'件）');
 }
 function removeLog(id){if(!S.logs[id])return;delete S.logs[id];delete S.pend[id];S.del[id]=1;cache();sync()}
 
