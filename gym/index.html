@@ -109,6 +109,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sample{font-size:13px;color:var(--sub)}
 @media(max-width:520px){.goals{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.g{padding:8px}.menu,.big{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#heroSub:empty{display:none}
 </style>
 </head>
 <body>
@@ -117,7 +118,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <p style="margin:0;font-size:13px;opacity:.9">いまの称号（直近30日のセット数）</p>
   <h1 id="heroTitle">休眠中のダンベル</h1>
   <p id="rankNote" style="margin:0 0 8px;font-size:14px;font-weight:700"></p>
-  <p id="heroSub">週2回・60分、ライフフィット船橋店のマシンだけ</p>
+  <p id="heroSub"></p>
   <div class="goals" id="goals"></div>
 </div>
 <nav>
@@ -264,7 +265,7 @@ function renderHero(){
   $('rankNote').textContent=(r.ch&&((new Date()-pd(r.ch.date))/864e5)<=30?md(r.ch.date)+'にランク'+(r.ch.up?'アップ':'ダウン')+'しました！（'+r.ch.from+' → '+r.ch.to+'）　':'')+(r.next?'あと'+(r.next[0]-r.n)+'セットで「'+r.next[1]+'」':'最上位の称号です');
   $('goals').innerHTML=g('直近30日のセット',l3.sets,'称号はこの数で決まる')+g('直近30日に通った日',l3.days+'<small style="font-size:14px">日</small>','')+g('次のメニュー',nx?nx.w+'週目 '+nx.d:'終了',nx?DAY[nx.d].t.slice(2):'');
   const w=Math.max(1,Math.min(WEEKS,a.w));
-  $('heroSub').textContent=a.w<1?'開始は '+md(set().start)+'。週2回・60分、ライフフィット船橋店のマシンだけ':a.w>WEEKS?'12週間のメニュー終了':w+'週目（'+phase(w).name+'）・週2回60分・ライフフィット船橋店のマシンだけ';
+  $('heroSub').textContent=a.w<1?'':a.w>WEEKS?'12週間のメニュー終了':w+'週目（'+phase(w).name+'）';
 }
 
 function setRow(k,i,v){
